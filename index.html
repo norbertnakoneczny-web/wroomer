@@ -400,7 +400,16 @@ body{background:radial-gradient(ellipse at 80% 0%,#24200c 0%,#090a0b 38%,#080808
 #galleryModal .detail-grid .detail-item .value{font-size:12px !important;line-height:1.3 !important;overflow-wrap:anywhere}
 @media(max-width:600px){#galleryModal .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:6px !important}}
 </style>
-<style>.owner-photo-actions{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:5px}.owner-photo-actions button{border:1px solid #ff8a00;background:#191919;color:#fff;border-radius:6px;padding:5px 7px;font-size:12px;cursor:pointer}.owner-photo-actions button:disabled{opacity:.38;cursor:default}</style><script src="/photo-variants.js"></script><style>.trade-badge{position:absolute;z-index:2;bottom:7px;left:7px;padding:2px 6px;border-radius:4px;background:#000;color:#fff;font-size:11px;font-weight:600;line-height:1.3;pointer-events:none}</style><style>@media(max-width:767px){#regionFilters .btn{padding:7px 9px;font-size:12px;white-space:nowrap}}</style></head>
+<style>.owner-photo-actions{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:5px}.owner-photo-actions button{border:1px solid #ff8a00;background:#191919;color:#fff;border-radius:6px;padding:5px 7px;font-size:12px;cursor:pointer}.owner-photo-actions button:disabled{opacity:.38;cursor:default}</style><script src="/photo-variants.js?v=gallery-fallback"></script><style>.trade-badge{position:absolute;z-index:2;bottom:7px;left:7px;padding:2px 6px;border-radius:4px;background:#000;color:#fff;font-size:11px;font-weight:600;line-height:1.3;pointer-events:none}</style><style>@media(max-width:767px){#regionFilters .btn{padding:7px 9px;font-size:12px;white-space:nowrap}}</style>
+<style>
+.photo-empty{display:grid;place-items:center;min-height:112px;padding:16px;background:#141517;color:#c2c3c6;text-align:center;font-size:14px}
+.card-img-wrap .photo-empty{height:100%}
+.card-img-wrap [hidden],#galleryModal [hidden],#wroomerLightbox [hidden],#galleryThumbs img[hidden]+div{display:none!important}
+@media(min-width:901px){
+  #galleryModal .modal-box.no-photos{grid-template-columns:1fr!important;grid-template-rows:auto auto minmax(0,1fr)!important;max-width:860px!important;height:auto!important}
+  #galleryModal .modal-box.no-photos #galleryInfo{grid-column:1!important;grid-row:3!important;border-left:0!important}
+}
+</style></head>
 <body>
 <div class="header"><div class="logo">WROOMER<span>.PL</span> </div><div style="display:flex;gap:6px;align-items:center"><button class="btn btn-dark" id="btnLogin">Zaloguj</button><button class="btn btn-dark" id="btnLogout" style="display:none">Wyloguj</button><button class="btn btn-yellow" id="btnAdd">+ Dodaj</button></div></div>
 <div class="wroomer-search"><span aria-hidden="true">⌕</span><input id="wroomerQuickSearch" type="search" placeholder="Szukaj marki, modelu lub samochodu..." aria-label="Szukaj samochodu"><button type="button" onclick="wroomerRunSearch()">Szukaj aut</button></div>
@@ -482,7 +491,7 @@ body{background:radial-gradient(ellipse at 80% 0%,#24200c 0%,#090a0b 38%,#080808
   <div class="wroomer-footer-contact"><h4>KONTAKT</h4><p>Kontakt: <a href="mailto:kontakt@wroomer.pl">kontakt@wroomer.pl</a><br>Zastrzeżenia RODO: <a href="mailto:rodo@wroomer.pl">rodo@wroomer.pl</a></p></div>
 </div>
 
-<div id="cookieBanner" class="wroomer-cookie" role="dialog" aria-label="Ustawienia plików cookies" style="display:none"><h3>Twoja prywatność na WROOMER.PL</h3><p>Niezbędne technologie obsługują logowanie i działanie strony. Opcjonalna analityka i marketing wymagają Twojego wyboru. Możesz odmówić bez utraty dostępu do ogłoszeń. <a href="/polityka-cookies.html">Polityka cookies</a>.</p><div id="cookieCustom" class="choices" style="display:none"><label><input type="checkbox" checked disabled> Niezbędne (zawsze aktywne)</label><label><input type="checkbox" id="cAnalytics"> Analityczne</label><label><input type="checkbox" id="cMarketing"> Marketingowe</label></div><div class="actions"><button type="button" onclick="acceptAllCookies()">Akceptuj wszystkie</button><button type="button" onclick="rejectAllCookies()">Odrzuć opcjonalne</button><button type="button" onclick="document.getElementById('cookieCustom').style.display='block';document.getElementById('cookieSave').style.display='inline-block'">Dostosuj</button><button type="button" id="cookieSave" style="display:none" onclick="saveCustomCookies()">Zapisz wybór</button></div></div><div class="modal gallery-modal" id="galleryModal"><div class="modal-box"><div class="modal-header"><h3 id="galleryTitle" style="font-size:15px"></h3><button class="btn btn-dark" onclick="closeGallery()">✕</button></div><div class="gallery-main-wrap"><button class="gallery-nav prev" aria-label="Poprzednie zdjęcie" onclick="galleryPrev()">‹</button><img id="galleryMain" class="gallery-main" src="" alt=""><div id="photoDesc"></div><button class="gallery-nav next" aria-label="Następne zdjęcie" onclick="galleryNext()">›</button></div><div id="galleryThumbs" class="gallery-thumbs"></div><div id="galleryInfo" class="gallery-info"></div></div></div>
+<div id="cookieBanner" class="wroomer-cookie" role="dialog" aria-label="Ustawienia plików cookies" style="display:none"><h3>Twoja prywatność na WROOMER.PL</h3><p>Niezbędne technologie obsługują logowanie i działanie strony. Opcjonalna analityka i marketing wymagają Twojego wyboru. Możesz odmówić bez utraty dostępu do ogłoszeń. <a href="/polityka-cookies.html">Polityka cookies</a>.</p><div id="cookieCustom" class="choices" style="display:none"><label><input type="checkbox" checked disabled> Niezbędne (zawsze aktywne)</label><label><input type="checkbox" id="cAnalytics"> Analityczne</label><label><input type="checkbox" id="cMarketing"> Marketingowe</label></div><div class="actions"><button type="button" onclick="acceptAllCookies()">Akceptuj wszystkie</button><button type="button" onclick="rejectAllCookies()">Odrzuć opcjonalne</button><button type="button" onclick="document.getElementById('cookieCustom').style.display='block';document.getElementById('cookieSave').style.display='inline-block'">Dostosuj</button><button type="button" id="cookieSave" style="display:none" onclick="saveCustomCookies()">Zapisz wybór</button></div></div><div class="modal gallery-modal" id="galleryModal"><div class="modal-box"><div class="modal-header"><h3 id="galleryTitle" style="font-size:15px"></h3><button class="btn btn-dark" onclick="closeGallery()">✕</button></div><div class="gallery-main-wrap" data-photo-frame><button class="gallery-nav prev" aria-label="Poprzednie zdjęcie" onclick="galleryPrev()">‹</button><img id="galleryMain" class="gallery-main" alt="" hidden><div class="photo-empty" data-photo-empty hidden>Brak zdjęć</div><div id="photoDesc" data-photo-count></div><button class="gallery-nav next" aria-label="Następne zdjęcie" onclick="galleryNext()">›</button></div><div id="galleryThumbs" class="gallery-thumbs"></div><div id="galleryInfo" class="gallery-info"></div></div></div>
 <div class="modal" id="passwordResetModal"><div class="modal-box" style="max-width:480px"><div class="modal-header"><h3>Ustaw nowe hasło</h3><button class="btn btn-dark" onclick="closePasswordResetModal()">✕</button></div><div id="passwordResetError" aria-live="polite"></div><p style="padding:12px 14px;color:#ccc;font-size:13px">Wpisz nowe hasło do konta WROOMER.PL (minimum 8 znaków).</p><input id="passwordResetNew" class="input" type="password" autocomplete="new-password" placeholder="Nowe hasło" style="margin:0 12px 8px;width:calc(100% - 24px)"><input id="passwordResetConfirm" class="input" type="password" autocomplete="new-password" placeholder="Powtórz nowe hasło" style="margin:0 12px 8px;width:calc(100% - 24px)"><button class="btn btn-yellow" id="passwordResetSubmit" style="margin:10px 12px 16px;width:calc(100% - 24px)" onclick="saveNewPassword()">Zapisz nowe hasło</button></div></div>
 <div class="modal" id="loginModal"><div class="modal-box"><div class="modal-header"><h3>Zaloguj</h3><button class="btn btn-dark" onclick="closeModals()">✕</button></div><div id="loginError"></div><input class="input" id="loginEmail" placeholder="Email" style="margin:10px 12px 0;width:calc(100% - 24px)"><input class="input" id="loginPass" type="password" placeholder="Hasło" style="margin:0 12px;width:calc(100% - 24px)"><div class="wroomer-legal" id="wroomerRegisterLegal"><label><input id="registerTerms" type="checkbox"><span>Zapoznałem/am się z <a href="/regulamin.html" target="_blank" rel="noopener">Regulaminem</a> i akceptuję go. <b>(wymagane do założenia konta)</b></span></label><p>Informacje o przetwarzaniu danych konta: <a href="/polityka-prywatnosci.html" target="_blank" rel="noopener">Polityka prywatności</a>. Nie wymagamy odrębnej zgody RODO na dane niezbędne do prowadzenia konta.</p></div><div style="text-align:right;padding:0 14px 8px"><button type="button" onclick="requestPasswordReset()" style="background:none;border:0;color:#facc15;text-decoration:underline;cursor:pointer;font-size:13px">Nie pamiętasz hasła?</button></div><div class="row wroomer-save-row" style="padding:12px"><button class="btn btn-yellow" style="flex:1;padding:11px" onclick="doLogin()">Zaloguj</button><button class="btn btn-dark" style="flex:1;padding:11px" onclick="doSignup()">Załóż</button></div></div></div>
 <div class="modal" id="addModal"><div class="modal-box"><div class="modal-header"><h3 id="addModalTitle">Dodaj ogłoszenie - GPS</h3><button class="btn btn-dark" onclick="closeModals()">✕</button></div><div id="addError"></div><div class="wroomer-add-intro">Uzupełnij dane samochodu i dodaj zdjęcia. <b>Ogłoszenie jest bezpłatne.</b></div><div class="wroomer-section-title">01 · Informacje o samochodzie</div>
@@ -648,7 +657,7 @@ function wroomerEqHtml(description){
 
 function wroomerVideoLink(html){return html.replaceAll('https://www.youtube.com/@vitoocarsadamwitos','<a href="https://www.youtube.com/@vitoocarsadamwitos" target="_blank" rel="noopener noreferrer" style="color:#ff8b20;text-decoration:underline">https://www.youtube.com/@vitoocarsadamwitos</a>');}
 
-async function openAddModal(ad=null){if(!(await wroomerCanEditAds())){wroomerShowBlockedNotice();return;}editingId=ad?.id||null;document.getElementById('addModalTitle').textContent=ad?'Edytuj ogłoszenie':'Dodaj ogłoszenie - GPS';document.getElementById('addError').replaceChildren();const feedback=document.getElementById('saveFeedback');if(feedback){feedback.replaceChildren();feedback.style.display='none';}document.getElementById('aTitle').value=ad?.title||'';document.getElementById('aAcceptsTrade').checked=ad?.accepts_trade===true;document.getElementById('aBrand').value=ad?.brand||'';populateModelSelect('aBrand','aModelIn', ad?.model);document.getElementById('aYear').value=ad?.year||'';document.getElementById('aPrice').value=ad?.price||'';document.getElementById('aLocation').value=ad?.location||'';document.getElementById('aPhone').value=ad?.phone||'';wroomerEqRenderEditor(wroomerEqExtract(ad?.description||''));const cleanDesc=wroomerEqStrip(ad?.description||'').replace(/\s*\[Przebieg\s*:[^\]\r\n]*\]\s*$/i,'').trim();document.getElementById('aDesc').value=cleanDesc;const ex=parseExtra(ad?.description||'');document.getElementById('aMileage').value=(ex.mileage||'').toString().replace(/[^0-9]/g,'');document.getElementById('aFuel').value=ex.fuel||'';document.getElementById('aCapacity').value=(ex.capacity||'').toString().replace(/[^0-9]/g,'');document.getElementById('aLat').value=ex.lat||'';document.getElementById('aLng').value=ex.lng||'';selectedFiles=[];existingPhotoUrls=ad?[...new Set([...(Array.isArray(ad.images)&&ad.images.length?ad.images:Array.isArray(ad.zdjecia)?ad.zdjecia:[]),ad.image_url,ad.image].map(photo=>typeof photo==='string'?photo:photo?.url||photo?.src||photo?.image_url).filter(Boolean))]:[];ownerPhotoOrder=existingPhotoUrls.map(url=>({kind:'existing',url})); ['adTerms','adContact','adPhoto'].forEach(id=>document.getElementById(id).checked=false);renderPreview();document.getElementById('btnSave').textContent=ad?'Zapisz zmiany':'Zatwierdź z GPS';document.getElementById('addModal').style.display='flex'; document.getElementById('addModal').classList.add('open');}
+async function openAddModal(ad=null){if(!(await wroomerCanEditAds())){wroomerShowBlockedNotice();return;}editingId=ad?.id||null;document.getElementById('addModalTitle').textContent=ad?'Edytuj ogłoszenie':'Dodaj ogłoszenie - GPS';document.getElementById('addError').replaceChildren();const feedback=document.getElementById('saveFeedback');if(feedback){feedback.replaceChildren();feedback.style.display='none';}document.getElementById('aTitle').value=ad?.title||'';document.getElementById('aAcceptsTrade').checked=ad?.accepts_trade===true;document.getElementById('aBrand').value=ad?.brand||'';populateModelSelect('aBrand','aModelIn', ad?.model);document.getElementById('aYear').value=ad?.year||'';document.getElementById('aPrice').value=ad?.price||'';document.getElementById('aLocation').value=ad?.location||'';document.getElementById('aPhone').value=ad?.phone||'';wroomerEqRenderEditor(wroomerEqExtract(ad?.description||''));const cleanDesc=wroomerEqStrip(ad?.description||'').replace(/\s*\[Przebieg\s*:[^\]\r\n]*\]\s*$/i,'').trim();document.getElementById('aDesc').value=cleanDesc;const ex=parseExtra(ad?.description||'');document.getElementById('aMileage').value=(ex.mileage||'').toString().replace(/[^0-9]/g,'');document.getElementById('aFuel').value=ex.fuel||'';document.getElementById('aCapacity').value=(ex.capacity||'').toString().replace(/[^0-9]/g,'');document.getElementById('aLat').value=ex.lat||'';document.getElementById('aLng').value=ex.lng||'';selectedFiles=[];existingPhotoUrls=ad?WroomerPhotos.listingPhotos(ad,false):[];ownerPhotoOrder=existingPhotoUrls.map(url=>({kind:'existing',url})); ['adTerms','adContact','adPhoto'].forEach(id=>document.getElementById(id).checked=false);renderPreview();document.getElementById('btnSave').textContent=ad?'Zapisz zmiany':'Zatwierdź z GPS';document.getElementById('addModal').style.display='flex'; document.getElementById('addModal').classList.add('open');}
 ['fMarkaD','fMarkaM','aBrand'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',()=>{if(id==='fMarkaD') populateModelSelect('fMarkaD','fModelD'); if(id==='fMarkaM') populateModelSelect('fMarkaM','fModelM'); if(id==='aBrand') populateModelSelect('aBrand','aModelIn');});});
 let wroomerPasswordRecoveryActive=false;
 async function requestPasswordReset(){
@@ -761,12 +770,9 @@ function wroomerPuszczewVariant(url,width,quality){
  if(!folders.some(folder=>url.includes('/'+folder+'/')))return url;
  return url.replace('/storage/v1/object/public/images/','/storage/v1/render/image/public/images/')+(url.includes('?')?'&':'?')+'width='+width+'&quality='+quality+'&resize=contain';
 }
-function wroomerSetMobileImage(img,url){
- if(!img)return;
- const resized=WroomerPhotos.mobile()?wroomerPuszczewVariant(url,960,78):url;
- if(resized===url){WroomerPhotos.set(img,url);return;}
- img.onerror=()=>{img.onerror=null;WroomerPhotos.set(img,url,0);};
- img.src=resized;
+function wroomerSetMobileImage(img,url,width=960,quality=78){
+ const resized=WroomerPhotos.mobile()?wroomerPuszczewVariant(url,width,quality):url;
+ WroomerPhotos.set(img,url,resized===url?undefined:resized);
 }
 
 document.getElementById('btnSave').onclick=async()=>{const saveButton=document.getElementById('btnSave');if(saveButton.disabled)return;saveButton.disabled=true;let canEditAds=false;try{canEditAds=await wroomerCanEditAds();}catch(permissionError){console.warn('Nie udało się sprawdzić uprawnień:',permissionError);}if(!canEditAds){showError('addError','Nie można potwierdzić uprawnień do publikacji. Sprawdź połączenie i spróbuj ponownie.');saveButton.disabled=false;return;}const title=document.getElementById('aTitle').value.trim(); const brand=document.getElementById('aBrand').value.trim(); const modelVal=document.getElementById('aModelIn').value||'Inny'; const price=Number(document.getElementById('aPrice').value); if(!title||!brand||!modelVal){showError('addError','Tytuł, marka i model wymagane');saveButton.disabled=false;return;} if(!Number.isFinite(price)||price<=0||!Number.isSafeInteger(price)){showError('addError','Podaj poprawną cenę w pełnych złotych');saveButton.disabled=false;return;} if(!document.getElementById('adTerms').checked||!document.getElementById('adPhoto').checked){showError('addError','Potwierdź regulamin i prawa do zdjęć.');saveButton.disabled=false;return;} if(document.getElementById('aPhone').value.trim()&&!document.getElementById('adContact').checked){showError('addError','Potwierdź publiczne wyświetlanie numeru telefonu lub usuń numer.');saveButton.disabled=false;return;} const engineCapacityBeforeUpload=document.getElementById('aCapacity').value.trim();if(engineCapacityBeforeUpload&&(!/^\d+$/.test(engineCapacityBeforeUpload)||Number(engineCapacityBeforeUpload)<1||Number(engineCapacityBeforeUpload)>20000)){showError('addError','Podaj prawidłową pojemność silnika w cm³.');saveButton.disabled=false;return;} const btn=document.getElementById('btnSave'); btn.textContent='WYSYŁANIE...'; btn.disabled=true; const newPhotoPaths=[]; let listingSaved=false; try{let imageUrls=[];if(ownerPhotoOrder.length>WROOMER_MAX_PHOTOS&&selectedFiles.length)throw new Error(`Maksymalnie ${WROOMER_MAX_PHOTOS} zdjęć na ogłoszenie.`);
@@ -776,7 +782,7 @@ document.getElementById('btnSave').onclick=async()=>{const saveButton=document.g
  wroomerPhotoMessage('Optymalizacja i wysyłanie zdjęcia '+(i+1)+' z '+selectedFiles.length+'...');
  imageUrls.push(await WroomerPhotos.upload(supabaseClient.storage.from('ogloszenia'),currentUser.id,entry.file,i,newPhotoPaths));
  }
- btn.textContent='Zapisywanie ogłoszenia...'; const engineCapacity=engineCapacityBeforeUpload; const gpsLat=document.getElementById('aLat').value.trim(),gpsLng=document.getElementById('aLng').value.trim(); const extra=`Przebieg: ${document.getElementById('aMileage').value||'-'} km | Paliwo: ${document.getElementById('aFuel').value||'-'} | Pojemność: ${engineCapacity||'-'}${gpsLat&&gpsLng&&Number.isFinite(Number(gpsLat))&&Number.isFinite(Number(gpsLng))?' | Lat: '+gpsLat+' | Lng: '+gpsLng:''}`; const sellerDesc=String(document.getElementById('aDesc').value||'').replace(/\s*\[Przebieg\s*:[^\]\r\n|]*\|\s*Paliwo\s*:[^\]\r\n]*\]\s*$/i,'').trim(); const fullDesc=sellerDesc + "\n\n["+extra+"]"; const eqDescription=sellerDesc+wroomerEqEncode()+"\n\n["+extra+"]"; const payload={title, brand, model:modelVal, price, accepts_trade:document.getElementById('aAcceptsTrade').checked, year:parseInt(document.getElementById('aYear').value)||null, location:document.getElementById('aLocation').value, phone:document.getElementById('aPhone').value, description:eqDescription, image_url:imageUrls[0]||null, images:imageUrls, user_id:currentUser.id, status:'active'}; const wasNewListing=!editingId; let result; if(editingId){result=await supabaseClient.from('ogloszenia').update(payload).eq('id', editingId).eq('user_id',currentUser.id).select();} else {result=await supabaseClient.from('ogloszenia').insert([payload]).select();} if(result.error) throw result.error; if(!result.data?.length)throw new Error('Nie masz uprawnień do edycji tego ogłoszenia.'); listingSaved=true; if(!editingId){try{window.wroomerTrack?.('listing_published',{listing_id:String(result.data[0]?.id||'').slice(0,80)});}catch(trackError){console.warn('Analityka nie powiodła się:',trackError);}} editingId=null; selectedFiles=[]; closeModals(); try{await loadAds();}catch(refreshError){console.warn('Nie udało się odświeżyć listy po zapisie:',refreshError);} if(wasNewListing){try{window.wroomerShareAfterPublish?.(result.data[0]);}catch(shareError){console.warn('Panel udostępniania nie otworzył się:',shareError);}}}catch(e){if(!listingSaved&&newPhotoPaths.length){try{const cleanup=await supabaseClient.storage.from('ogloszenia').remove(newPhotoPaths);if(cleanup.error)console.warn('Nie udało się wyczyścić zdjęć po błędzie publikacji:',cleanup.error.message);}catch(cleanupError){console.warn('Czyszczenie zdjęć nie powiodło się:',cleanupError);}}showError('addError', (e.code==='42501'||/permission denied|row-level security|violates row-level/i.test(e.message||''))?WROOMER_BLOCKED_MESSAGE:e.message);}finally{btn.textContent=editingId?'Zapisz zmiany':'Zatwierdź z GPS'; btn.disabled=false;wroomerPhotoMessage();}};
+ btn.textContent='Zapisywanie ogłoszenia...'; const engineCapacity=engineCapacityBeforeUpload; const gpsLat=document.getElementById('aLat').value.trim(),gpsLng=document.getElementById('aLng').value.trim(); const extra=`Przebieg: ${document.getElementById('aMileage').value||'-'} km | Paliwo: ${document.getElementById('aFuel').value||'-'} | Pojemność: ${engineCapacity||'-'}${gpsLat&&gpsLng&&Number.isFinite(Number(gpsLat))&&Number.isFinite(Number(gpsLng))?' | Lat: '+gpsLat+' | Lng: '+gpsLng:''}`; const sellerDesc=String(document.getElementById('aDesc').value||'').replace(/\s*\[Przebieg\s*:[^\]\r\n|]*\|\s*Paliwo\s*:[^\]\r\n]*\]\s*$/i,'').trim(); const fullDesc=sellerDesc + "\n\n["+extra+"]"; const eqDescription=sellerDesc+wroomerEqEncode()+"\n\n["+extra+"]"; const payload={title, brand, model:modelVal, price, accepts_trade:document.getElementById('aAcceptsTrade').checked, year:parseInt(document.getElementById('aYear').value)||null, location:document.getElementById('aLocation').value, phone:document.getElementById('aPhone').value, description:eqDescription, image_url:imageUrls[0]||null, images:imageUrls, user_id:currentUser.id, status:'active'}; const wasNewListing=!editingId; let result; if(editingId){result=await supabaseClient.from('ogloszenia').update({...payload,zdjecia:imageUrls,image:null}).eq('id', editingId).eq('user_id',currentUser.id).select();} else {result=await supabaseClient.from('ogloszenia').insert([payload]).select();} if(result.error) throw result.error; if(!result.data?.length)throw new Error('Nie masz uprawnień do edycji tego ogłoszenia.'); listingSaved=true; if(!editingId){try{window.wroomerTrack?.('listing_published',{listing_id:String(result.data[0]?.id||'').slice(0,80)});}catch(trackError){console.warn('Analityka nie powiodła się:',trackError);}} editingId=null; selectedFiles=[]; closeModals(); try{await loadAds();}catch(refreshError){console.warn('Nie udało się odświeżyć listy po zapisie:',refreshError);} if(wasNewListing){try{window.wroomerShareAfterPublish?.(result.data[0]);}catch(shareError){console.warn('Panel udostępniania nie otworzył się:',shareError);}}}catch(e){if(!listingSaved&&newPhotoPaths.length){try{const cleanup=await supabaseClient.storage.from('ogloszenia').remove(newPhotoPaths);if(cleanup.error)console.warn('Nie udało się wyczyścić zdjęć po błędzie publikacji:',cleanup.error.message);}catch(cleanupError){console.warn('Czyszczenie zdjęć nie powiodło się:',cleanupError);}}showError('addError', (e.code==='42501'||/permission denied|row-level security|violates row-level/i.test(e.message||''))?WROOMER_BLOCKED_MESSAGE:e.message);}finally{btn.textContent=editingId?'Zapisz zmiany':'Zatwierdź z GPS'; btn.disabled=false;wroomerPhotoMessage();}};
 function wroomerPhotoUrl(){if(!window.currentAd||!galleryImages.length)return '';const u=new URL(wroomerListingUrl(window.currentAd));u.searchParams.set('zdjecie',String(galleryIndex+1));return u.href;}
 async function wroomerCopyPhotoUrl(direct=false){const url=direct?galleryImages[galleryIndex]:wroomerPhotoUrl();if(!url)return;try{await navigator.clipboard.writeText(url);alert(direct?'Skopiowano bezpośredni adres zdjęcia!':'Skopiowano link do wybranego zdjęcia!');}catch(e){prompt('Skopiuj adres zdjęcia:',url);}}
 function wroomerListingUrl(ad){const u=new URL('/',location.origin);u.searchParams.set('ogloszenie',String(ad.id));return u.href;}
@@ -800,33 +806,22 @@ function openGallery(ad){
     }
   } catch(e){console.warn('Licznik odsłon:',e);}
 
-  galleryImages=[...new Set([...(Array.isArray(ad.images)?ad.images:[]),ad.image_url].filter(url=>{if(typeof url!=='string')return false;try{const parsed=new URL(url.trim());return parsed.protocol==='https:'||parsed.protocol==='http:';}catch{return false;}}).map(url=>url.trim()))]; 
+  galleryImages=WroomerPhotos.listingPhotos(ad,false);
   const requestedPhoto=Number(new URLSearchParams(location.search).get('zdjecie'));galleryIndex=Number.isInteger(requestedPhoto)&&requestedPhoto>=1&&requestedPhoto<=galleryImages.length?requestedPhoto-1:0; 
-  if(galleryImages.length===0){alert('Brak zdjęć'); return;} 
-  document.getElementById('galleryTitle').textContent=ad.title; 
-  wroomerSetMobileImage(document.getElementById('galleryMain'),galleryImages[galleryIndex]); 
-  
-  // photoDesc - under photo
-  let pd=document.getElementById('photoDesc');
-  if(!pd){
-    pd=document.createElement('div');
-    pd.id='photoDesc';
-    const wrap=document.querySelector('.gallery-main-wrap');
-    if(wrap) wrap.appendChild(pd);
-  }
-  if(pd){ pd.textContent="Zdjęcie "+(galleryIndex+1)+" z "+galleryImages.length+" • "+ad.title; pd.style.display='block'; }
+  document.getElementById('galleryTitle').textContent=ad.title;
+  modal.querySelector('.modal-box').classList.toggle('no-photos',!galleryImages.length);
+  modal.querySelectorAll('.gallery-nav').forEach(button=>{button.hidden=galleryImages.length<2;});
+  showGalleryPhoto();
   
   const thumbs=document.getElementById('galleryThumbs'); 
+  thumbs.hidden=galleryImages.length<2;
   thumbs.innerHTML=''; 
   galleryImages.forEach((src,i)=>{
     const wrap=document.createElement('div');
     wrap.style.position='relative';
     wrap.style.flexShrink='0';
     const img=document.createElement('img'); 
-    const puszczewThumb=matchMedia('(max-width: 767px)').matches?wroomerPuszczewVariant(src,320,68):src;
     img.loading='lazy';img.decoding='async';
-    if(puszczewThumb!==src){img.onerror=()=>{img.onerror=null;img.src=src;};}
-    if(puszczewThumb!==src)img.src=puszczewThumb;else WroomerPhotos.set(img,src);
     if(i===galleryIndex) img.classList.add('active'); 
     img.onclick=()=>{galleryIndex=i; updateGallery();};
     const badge=document.createElement('div');
@@ -835,6 +830,7 @@ function openGallery(ad){
     wrap.appendChild(img);
     wrap.appendChild(badge);
     thumbs.appendChild(wrap);
+    wroomerSetMobileImage(img,src,320,68);
   }); 
   
   const ex=parseExtra(ad.description||''); 
@@ -908,20 +904,17 @@ function editOwnListing(id){
  openAddModal(ad);
  document.getElementById('btnSave').textContent='Zapisz zmiany';
 }
+function showGalleryPhoto(){
+  const caption=document.getElementById('photoDesc');
+  caption.textContent=galleryImages.length?'Zdjęcie '+(galleryIndex+1)+' z '+galleryImages.length+' • '+(window.currentAd?.title||''):'';
+  wroomerSetMobileImage(document.getElementById('galleryMain'),galleryImages[galleryIndex]);
+}
 function updateGallery(){
   if(!galleryImages.length)return;
   galleryIndex=Math.max(0,Math.min(galleryIndex,galleryImages.length-1));
-  const main=document.getElementById('galleryMain');
-  if(main)wroomerSetMobileImage(main,galleryImages[galleryIndex]);
+  showGalleryPhoto();
   if(window.currentAd&&new URLSearchParams(location.search).has('ogloszenie')){const u=new URL(location.href);u.searchParams.set('zdjecie',String(galleryIndex+1));history.replaceState(null,'',u.pathname+u.search+u.hash);}
   document.getElementById('galleryThumbs')?.querySelectorAll('img').forEach((im,i)=>{im.classList.toggle('active', i===galleryIndex);});
-  const pd=document.getElementById('photoDesc');
-  if(pd){
-    const ad=window.currentAd;
-    const title=ad?.title||'';
-    const total=galleryImages.length;
-    pd.textContent="Zdjęcie "+(galleryIndex+1)+" z "+total+" • "+title;
-  }
 }
 
 function galleryPrev(){if(!galleryImages.length)return;galleryIndex=(galleryIndex-1+galleryImages.length)%galleryImages.length;updateGallery();}
@@ -1084,20 +1077,28 @@ async function loadAds(){
       grid.innerHTML='<div style="grid-column:1/-1;padding:36px;text-align:center;background:#181818;border-radius:12px"><h3 style="color:#facc15">Nie znaleziono ogłoszeń</h3><p style="margin-top:8px;color:#aaa">Spróbuj wpisać np. Peugeot 508 lub usuń część filtrów.</p></div>';
       return;
     }
-    grid.innerHTML=filtered.map(o=>{
-      const firstImage=Array.isArray(o.images)&&o.images.length?o.images[0]:Array.isArray(o.zdjecia)&&o.zdjecia.length?o.zdjecia[0]:null;
-      const img=String(o.image_url||o.image||(typeof firstImage==='string'?firstImage:(firstImage?.url||firstImage?.src||firstImage?.image_url))||'');
-      const safeImg=(()=>{try{const u=new URL(img);return (u.protocol==='https:'||u.protocol==='http:')?u.href:'';}catch{return '';}})();
-      const renderedThumb=safeImg.includes('/storage/v1/object/public/ogloszenia/')?safeImg.replace('/storage/v1/object/public/','/storage/v1/render/image/public/')+(safeImg.includes('?')?'&':'?')+'width=480&quality=70&resize=contain':safeImg;
-      const thumb=matchMedia('(max-width: 767px)').matches?(WroomerPhotos.variants(safeImg)[0]||wroomerPuszczewVariant(renderedThumb,320,68)):(safeImg.includes('/storage/v1/object/public/ogloszenia/')?safeImg.replace('/storage/v1/object/public/','/storage/v1/render/image/public/')+(safeImg.includes('?')?'&':'?')+'width=480&quality=75&resize=contain':safeImg);
-      const cnt=Array.isArray(o.images)&&o.images.length?o.images.length:Array.isArray(o.zdjecia)&&o.zdjecia.length?o.zdjecia.length:(o.image_url||o.image?1:0);
+    const photoLists=filtered.map(ad=>WroomerPhotos.listingPhotos(ad));
+    grid.innerHTML=filtered.map((o,index)=>{
+      const count=photoLists[index].length;
       const safeId=String(o.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
       const safeListingText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const city=wroomerOutsideSilesia(o)?wroomerListingCity(o):'';
       const listingSlug=typeof o.slug==='string' && /^[a-zA-Z0-9_-]{1,150}$/.test(o.slug)?o.slug:(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(o.id||''))?String(o.id):null);
       const listingLink=listingSlug?`<a href="/?ogloszenie=${encodeURIComponent(String(o.id))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;text-decoration-color:#facc15;text-underline-offset:3px" aria-label="Zobacz ogłoszenie: ${safeListingText(o.title||'Samochód')}">${safeListingText(o.title||'Samochód')}</a>`:safeListingText(o.title||'');
-      return `<div class="card" onclick="openGallery(allAds.find(a=>String(a.id)==='${safeId}'))"><div class="card-img-wrap"><img src="${safeListingText(thumb)}" loading="lazy" decoding="async" width="480" height="320" alt="" onerror="if(this.dataset.original){this.onerror=null;WroomerPhotos.retry(this);}else{this.onerror=null;this.style.visibility=&#39;hidden&#39;;}" data-original="${safeListingText(safeImg)}"><div class="card-img-count">📷 ${Number(cnt)||0}</div>${city?`<span class="card-city-badge">${safeListingText(city)}</span>`:''}${o.accepts_trade===true?'<span class="trade-badge">Zamiana</span>':''}</div><div class="card-body"><div class="card-title">${listingLink}</div><div class="card-price">${validPrice(o)!==null?safeListingText(validPrice(o).toLocaleString('pl-PL'))+' PLN':'Cena do uzgodnienia'}</div><div class="card-location">${safeListingText(o.location||o.lokalizacja||o.miasto||'')} • ${safeListingText(o.year||o.rocznik||'')}</div></div></div>`;
+      const cover=count?`<img data-listing-photo="${index}" loading="lazy" decoding="async" width="480" height="320" alt=""><div class="card-img-count" data-photo-count>📷 ${count}</div>`:'';
+      return `<div class="card" onclick="openGallery(allAds.find(a=>String(a.id)==='${safeId}'))"><div class="card-img-wrap" data-photo-frame>${cover}<div class="photo-empty" data-photo-empty ${count?'hidden':''}>Brak zdjęć</div>${city?`<span class="card-city-badge">${safeListingText(city)}</span>`:''}${o.accepts_trade===true?'<span class="trade-badge">Zamiana</span>':''}</div><div class="card-body"><div class="card-title">${listingLink}</div><div class="card-price">${validPrice(o)!==null?safeListingText(validPrice(o).toLocaleString('pl-PL'))+' PLN':'Cena do uzgodnienia'}</div><div class="card-location">${safeListingText(o.location||o.lokalizacja||o.miasto||'')} • ${safeListingText(o.year||o.rocznik||'')}</div></div></div>`;
     }).join('');
+    grid.querySelectorAll('img[data-listing-photo]').forEach(image=>{
+      const photos=photoLists[Number(image.dataset.listingPhoto)];
+      const cover=photos[0];
+      let thumb=cover;
+      if(WroomerPhotos.mobile()){
+        thumb=wroomerPuszczewVariant(cover,320,68);
+      }else if(cover.includes('/storage/v1/object/public/ogloszenia/')){
+        thumb=cover.replace('/storage/v1/object/public/','/storage/v1/render/image/public/')+(cover.includes('?')?'&':'?')+'width=480&quality=75&resize=contain';
+      }
+      WroomerPhotos.set(image,photos,thumb===cover?undefined:thumb);
+    });
   }catch(e){if(requestId!==wroomerLatestRequest)return;grid.replaceChildren();const errorBox=document.createElement('div');errorBox.style.cssText='grid-column:1/-1;padding:20px;background:#3a1111';errorBox.textContent='Nie udało się wczytać ogłoszeń. ';const retry=document.createElement('button');retry.textContent='↻ Spróbuj ponownie';retry.className='btn btn-yellow';retry.style.marginLeft='12px';retry.onclick=()=>loadAds();errorBox.append(retry);grid.appendChild(errorBox);console.warn('Błąd wczytywania ogłoszeń:',e);}
 }
 function wroomerRunSearch(){loadAds();document.getElementById('grid')?.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -1253,14 +1254,14 @@ for(const city of cities){const b=document.createElement('button');b.type='butto
 wrap.querySelector('[data-city=""]')?.addEventListener('click',()=>choose(null));
 window.wroomerCityRadiusClear=function(){if(selectedCity)choose(null)};
 })();
-</script><div id="wroomerLightbox" role="dialog" aria-modal="true" aria-label="Podgląd zdjęć ogłoszenia" hidden><button type="button" id="wroomerLightboxClose" aria-label="Zamknij zdjęcie">✕</button><div id="wroomerLightboxCounter" aria-live="polite"></div><button type="button" id="wroomerLightboxPrev" class="wroomer-lightbox-arrow" aria-label="Poprzednie zdjęcie">‹</button><img id="wroomerLightboxImage" alt="Duże zdjęcie samochodu"><button type="button" id="wroomerLightboxNext" class="wroomer-lightbox-arrow" aria-label="Następne zdjęcie">›</button></div><script id="wroomer-lightbox-script">
+</script><div id="wroomerLightbox" role="dialog" aria-modal="true" aria-label="Podgląd zdjęć ogłoszenia" data-photo-frame hidden><button type="button" id="wroomerLightboxClose" aria-label="Zamknij zdjęcie">✕</button><div id="wroomerLightboxCounter" data-photo-count aria-live="polite"></div><button type="button" id="wroomerLightboxPrev" class="wroomer-lightbox-arrow" aria-label="Poprzednie zdjęcie">‹</button><img id="wroomerLightboxImage" alt="Duże zdjęcie samochodu"><div class="photo-empty" data-photo-empty hidden>Zdjęcie niedostępne</div><button type="button" id="wroomerLightboxNext" class="wroomer-lightbox-arrow" aria-label="Następne zdjęcie">›</button></div><script id="wroomer-lightbox-script">
 (function(){
 const overlay=document.getElementById('wroomerLightbox'),large=document.getElementById('wroomerLightboxImage'),counter=document.getElementById('wroomerLightboxCounter'),main=document.getElementById('galleryMain');
 if(!overlay||!main)return;
 let previousFocus=null,startX=0,startY=0;
 function refresh(){if(!galleryImages.length){close();return}wroomerSetMobileImage(large,galleryImages[galleryIndex]);counter.textContent=(galleryIndex+1)+' / '+galleryImages.length;}
 function open(){if(!galleryImages.length)return;previousFocus=document.activeElement;overlay.hidden=false;refresh();document.getElementById('wroomerLightboxClose').focus();}
-function close(){overlay.hidden=true;large.removeAttribute('src');if(previousFocus&&previousFocus.isConnected)previousFocus.focus();}
+function close(){overlay.hidden=true;large.onerror=null;large.removeAttribute('src');if(previousFocus&&previousFocus.isConnected)previousFocus.focus();}
 main.addEventListener('click',open);
 main.setAttribute('tabindex','0');
 main.setAttribute('role','button');

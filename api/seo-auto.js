@@ -41,14 +41,7 @@ export default async function handler(req,res){
     const url='https://www.wroomer.pl/auto/'+encodeURIComponent(slug);
     const publicDescription=cleanPublicDescription(car.description||car.opis||'');
     const description=[title,car.location||car.lokalizacja||car.miasto,Number.isFinite(Number(car.price??car.cena))&&Number(car.price??car.cena)>0?Number(car.price??car.cena).toLocaleString('pl-PL')+' zł':'',publicDescription.replace(/\s+/g,' ').slice(0,95)].filter(Boolean).join(' • ').slice(0,160);
-    let pictures=Array.isArray(car.images)?[...car.images]:[];
-    if(typeof car.images==='string'){try{pictures=JSON.parse(car.images)}catch{pictures=[car.images]}}
-    if(!Array.isArray(pictures))pictures=[];
-    if(!pictures.length&&Array.isArray(car.zdjecia))pictures=[...car.zdjecia];
-    if(!pictures.length&&typeof car.zdjecia==='string'){try{pictures=JSON.parse(car.zdjecia)}catch{pictures=[car.zdjecia]}}
-    pictures=pictures.map(p=>typeof p==='string'?p:(p&&typeof p==='object'?(p.url||p.src||p.image_url||''):''));
-    if(car.image_url||car.image)pictures.unshift(car.image_url||car.image);
-    pictures=[...new Set(pictures.filter(x=>typeof x==='string').map(x=>x.trim()).filter(x=>/^https:\/\/[^\s<>"']+$/i.test(x)))].slice(0,30);
+    const pictures=globalThis.WroomerPhotos.listingPhotos(car).slice(0,30);
     const numericPrice=Number(car.price??car.cena);
     const validPrice=Number.isFinite(numericPrice)&&numericPrice>0;
     const schema={'@context':'https://schema.org','@type':'Car',name:title,url,description:(publicDescription||title).slice(0,500),...((car.brand||car.marka)?{brand:{'@type':'Brand',name:car.brand||car.marka}}:{}),...(car.model?{model:car.model}:{}),...(pictures.length?{image:pictures}:{}),...(validPrice?{offers:{'@type':'Offer',url,price:numericPrice,priceCurrency:'PLN'}}:{})};
@@ -63,15 +56,16 @@ export default async function handler(req,res){
     const template=readFileSync(join(process.cwd(),'auto.html'),'utf8');
     const placeholder='<div id="content" class="card">Ładowanie...</div>';
     if(!template.includes(placeholder))throw Error('Listing template mismatch');
-    const image=pictures[0]||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#151515"/><text x="400" y="300" text-anchor="middle" fill="#aaa" font-size="36" font-family="Arial">Brak zdjęcia</text></svg>');
     const responsivePhoto=(url,attrs)=>{
       const mobile=globalThis.WroomerPhotos.variants(url)[0];
-      const img='<img src="'+esc(url)+'" '+attrs+(mobile?' data-original="'+esc(url)+'" onerror="WroomerPhotos.retry(this)"':'')+'>';
+      const img='<img src="'+esc(url)+'" '+attrs+' onerror="WroomerPhotos.retry(this)">';
       return mobile?'<picture><source media="(max-width: 767px)" srcset="'+esc(mobile)+'">'+img+'</picture>':img;
     };
-    const gallery='<div class="gallery-main" id="galleryMain">'+responsivePhoto(image,'id="mainImg" alt="'+esc(title)+'" loading="eager"')+
-      (pictures.length?'<span class="counter" id="mainCounter">1 / '+pictures.length+'</span>':'')+'</div>'+
-      (pictures.length?'<div class="thumbs">'+pictures.map((url,index)=>responsivePhoto(url,'class="'+(index===0?'active':'')+'" loading="lazy" alt="'+esc(title)+' — zdjęcie '+(index+1)+'"')).join('')+'</div>':'');
+    const cover=pictures.length?responsivePhoto(pictures[0],'id="mainImg" alt="'+esc(title)+'" loading="eager"')+
+      '<span class="counter" id="mainCounter" data-photo-count>1 / '+pictures.length+'</span>':'';
+    const gallery='<div class="gallery-main'+(pictures.length?'':' no-photos')+'" id="galleryMain" data-photo-frame>'+
+      cover+'<div class="photo-empty" data-photo-empty'+(pictures.length?' hidden':'')+'>Brak zdjęć</div></div>'+
+      (pictures.length>1?'<div class="thumbs">'+pictures.map((url,index)=>responsivePhoto(url,'class="'+(index===0?'active':'')+'" loading="lazy" alt="'+esc(title)+' — zdjęcie '+(index+1)+'"')).join('')+'</div>':'');
     const details='<div class="info"><h1>'+esc(title)+'</h1><div class="meta">'+esc([car.brand||car.marka,car.model,car.location||car.lokalizacja||car.miasto,car.year||car.rocznik].filter(Boolean).join(' • '))+'</div>'+
       '<div class="price">'+esc(price||'Cena do uzgodnienia')+'</div>'+wroomerPublicEquipment(car.description||car.opis||'',esc)+'<div class="desc">'+wroomerVideoLink(esc(cleanPublicDescription(car.description||car.opis||'')))+'</div>'+
       (safePhone?'<a class="btn" href="tel:'+esc(phoneHref)+'">📞 ZADZWOŃ: '+esc(safePhone)+'</a>':messengerUrl?'':'<div class="meta">Numer telefonu niedostępny</div>')+
@@ -94,7 +88,7 @@ export default async function handler(req,res){
       .replace(/<meta property="og:title" content="[^"]*">/i,'<meta property="og:title" content="'+esc(title)+'">')
       .replace(/<meta property="og:description" content="[^"]*">/i,'<meta property="og:description" content="'+esc(description)+'">')
       .replace('</head>',head+'</head>')
-      .replace(placeholder,'<div id="content" class="card">'+gallery+details+'</div>');
+      .replace(placeholder,()=>'<div id="content" class="card">'+gallery+details+'</div>');
     res.status(200).send(html);
   }catch(e){res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','no-store');res.status(502).send('Błąd odczytu ogłoszenia');}
 }

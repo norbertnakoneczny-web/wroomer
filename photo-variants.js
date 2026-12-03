@@ -10,27 +10,69 @@
     const path=url.slice(storage.length);
     if(path.includes('/mobile/'))return [];
     if(/^images\/[\da-f-]+\/dkimport-(?:4f82945f|f9a1f80d|e113cf9f)\/\d+\.webp$/.test(path))return [storage+mobilePath(path)];
+    if(/^(?:ogloszenia|images)\/.+\/v2_[^/]+\.(?:webp|jpg)$/.test(path))return [storage+mobilePath(path,path.endsWith('.jpg')?'jpg':'webp')];
     if(!path.startsWith('ogloszenia/'))return [];
-    if(/\/v2_[^/]+\.(?:webp|jpg)$/.test(path))return [storage+mobilePath(path,path.endsWith('.jpg')?'jpg':'webp')];
     const mobile=storage+mobilePath(path);
     const mirror=mobile.replace('/public/ogloszenia/','/public/images/');
     return /\.jpe?g$/i.test(path)?[mirror,mobile]:[mobile,mirror];
   }
   function mobile(){return typeof matchMedia==='function'&&matchMedia(width).matches;}
-  function set(img,url,first){
+  function photoUrl(value){
+    if(value&&typeof value==='object')value=value.url||value.src||value.image_url;
+    if(typeof value!=='string')return '';
+    try{
+      const url=new URL(value);
+      return url.protocol==='https:'||url.protocol==='http:'?url.href:'';
+    }catch{return '';}
+  }
+  function photoList(value){
+    if(typeof value==='string'&&value.trimStart().startsWith('[')){
+      try{value=JSON.parse(value);}catch{return [];}
+    }
+    return (Array.isArray(value)?value:[value]).map(photoUrl).filter(Boolean);
+  }
+  function listingPhotos(car,coverFirst=true){
+    let photos=photoList(car.images);
+    if(!photos.length)photos=photoList(car.zdjecia);
+    const cover=photoUrl(car.image_url)||photoUrl(car.image);
+    if(cover)photos=coverFirst?[cover,...photos]:[...photos,cover];
+    return [...new Set(photos)];
+  }
+  function candidates(urls){
+    return mobile()?urls.flatMap(url=>[...variants(url),url]):urls;
+  }
+  function show(img,urls){
+    const queue=[...new Set(urls.filter(Boolean))];
+    const frame=img.closest('[data-photo-frame]');
+    const placeholder=frame?.querySelector('[data-photo-empty]');
+    const count=frame?.querySelector('[data-photo-count]');
+    let index=0;
+    function advance(){
+      const url=queue[index++];
+      img.hidden=!url;
+      if(placeholder)placeholder.hidden=Boolean(url);
+      if(count)count.hidden=!url;
+      if(url){
+        img.src=url;
+      }else{
+        img.onerror=null;
+        img.removeAttribute('src');
+      }
+    }
+    img.onerror=advance;
+    advance();
+  }
+  function set(img,urls,preferred){
     if(!img)return;
-    if(img.dataset.photoUrl===url&&first===undefined)return;
-    img.dataset.photoUrl=url;
-    const candidates=[...(mobile()?variants(url):[]),url];
-    let index=first||0;
-    img.onerror=()=>{if(++index<candidates.length)img.src=candidates[index];else img.onerror=null;};
-    img.src=candidates[index]||url;
+    show(img,[preferred,...candidates(Array.isArray(urls)?urls:urls?[urls]:[])]);
   }
   function retry(img){
-    const source=img.parentElement?.querySelector('source');
-    if(source)source.remove();
-    const url=img.dataset.original;
-    if(url)set(img,url,mobile()&&variants(url).length?1:0);
+    const source=img.parentElement?.localName==='picture'?img.parentElement.querySelector('source'):null;
+    const url=img.getAttribute('src');
+    const fallback=source&&mobile()&&url?[...variants(url).slice(1),url]:[];
+    if(!source&&img.dataset.original&&img.dataset.original!==url)fallback.push(img.dataset.original);
+    source?.remove();
+    show(img,[...fallback,...candidates(photoList(img.dataset.photoAlternatives))]);
   }
   async function resize(file,max,quality){
     const url=URL.createObjectURL(file);
@@ -66,5 +108,5 @@
     }
     return bucket.getPublicUrl(path).data.publicUrl;
   }
-  globalThis.WroomerPhotos={variants,mobile,set,retry,upload};
+  globalThis.WroomerPhotos={variants,mobile,listingPhotos,set,retry,upload};
 })();
