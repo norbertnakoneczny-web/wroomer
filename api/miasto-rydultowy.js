@@ -67,7 +67,7 @@ function renderListings(listings) {
     const city = listingCity(car);
     return city && /^[a-zA-Z0-9_-]{1,150}$/.test(car.slug || car.id || '') ? [{...car, city}] : [];
   });
-  const local = cars.filter(car => car.city === 'Rydułtowy').slice(0, 48);
+  const local = cars.filter(car => car.city === 'Rydułtowy').slice(0, 120);
   const nearby = cities.slice(1).map(city => cars.filter(car => car.city === city));
   const surrounding = Array.from({length: 12}, (_, i) => nearby.map(group => group[i]).filter(Boolean)).flat().slice(0, 12);
   return section('Aktualne ogłoszenia z Rydułtów', local, 'Obecnie nie ma aktywnych ofert z samych Rydułtów. Zobacz samochody z sąsiednich miejscowości.', true) +
