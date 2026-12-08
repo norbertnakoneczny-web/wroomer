@@ -1,26 +1,30 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dla komisów – przenieś ogłoszenia na WROOMER.PL</title>
-<meta name="description" content="Prowadzisz komis? Wklej link do swojej strony, a my przeniesiemy i będziemy aktualizować Twoje ogłoszenia na WROOMER.PL. Za darmo.">
+<meta name="description" content="Prowadzisz komis? Zarejestruj komis, wklej link do swoich ogłoszeń, a my przeniesiemy je na WROOMER.PL i będziemy je aktualizować. Za darmo.">
 <link rel="canonical" href="https://www.wroomer.pl/komis.html">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0a0a0b;color:#f5f5f5;font:15px/1.5 system-ui,Arial,sans-serif}
-a{color:#facc15}button,input,textarea{font:inherit}
-header{background:#151517;border-bottom:2px solid #facc15;padding:16px max(18px,calc((100vw - 900px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+a{color:#facc15}button,input,textarea,select{font:inherit}
+header{background:#151517;border-bottom:2px solid #facc15;padding:16px max(18px,calc((100vw - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
 header a.logo{color:#fff;text-decoration:none;font-weight:900;font-size:22px;letter-spacing:.5px}header a.logo span{color:#facc15}
-main{max-width:900px;margin:auto;padding:18px}
-h1{font-size:28px;margin:10px 0 6px}h1 span{color:#facc15}h2{font-size:19px;margin:0 0 12px}
+main{max-width:980px;margin:auto;padding:18px}
+h1{font-size:28px;margin:10px 0 6px}h1 span{color:#facc15}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 6px;color:#facc15}
 .lead{color:#c9c9ce;margin:0 0 20px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 22px;padding:0;list-style:none;counter-reset:s}
 .steps li{background:#17171a;border:1px solid #303035;border-radius:12px;padding:14px;font-size:14px;color:#d4d4d8;counter-increment:s}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#facc15;color:#111;font-weight:900;margin-bottom:8px}
 .box{background:#17171a;border:1px solid #303035;border-radius:14px;padding:20px;margin:0 0 16px}
+.tabs{display:flex;gap:8px;margin:0 0 4px;flex-wrap:wrap}.tabs button{background:#202024;color:#ddd}.tabs button.on{background:#facc15;color:#111}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.grid .full{grid-column:1/-1}
 label{display:block;margin:12px 0 4px;color:#bdbdc2;font-size:13px;font-weight:650}
-input[type=email],input[type=password],input[type=text],input[type=url],input[type=tel],textarea{width:100%;background:#202024;border:1px solid #47474b;color:#fff;border-radius:9px;padding:11px}
+input[type=email],input[type=password],input[type=text],input[type=url],input[type=tel],input[type=number],textarea,select{width:100%;background:#202024;border:1px solid #47474b;color:#fff;border-radius:9px;padding:11px}
 textarea{min-height:70px;resize:vertical}
-.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:#d4d4d8;font-size:14px}.check input{margin-top:4px;width:18px;height:18px;flex:none}
-button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:800}button:disabled{opacity:.5;cursor:wait}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;color:#d4d4d8;font-size:14px;font-weight:400}.check input{margin-top:3px;width:18px;height:18px;flex:none}
+.check.all{color:#facc15;font-weight:800}
+.consents{border:1px solid #303035;border-radius:12px;padding:6px 14px;margin-top:6px;background:#121214}
+button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:800}button:disabled{opacity:.5;cursor:not-allowed}
 .yellow{background:#facc15;color:#111}.dark{background:#28282d;color:#fff}.danger{background:#7f1d1d;color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .msg{border-radius:10px;padding:12px 14px;margin:12px 0;background:#232328;border:1px solid #35353a}.msg.err{border-color:#b91c1c;background:#2a1414}.msg.ok{border-color:#15803d;background:#11241a}
@@ -28,158 +32,360 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 .tag{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800;background:#343438}
 .tag.oczekuje{background:#713f12;color:#fde68a}.tag.aktywny{background:#14532d;color:#bbf7d0}.tag.wstrzymany,.tag.odrzucony{background:#7f1d1d;color:#fecaca}
 .kv{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;font-size:14px}.kv div:nth-child(odd){color:#a6a6ac}.kv div{overflow-wrap:anywhere}
+.ad{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;border:1px solid #343439;border-radius:12px;background:#121214;padding:10px;margin:8px 0}
+.ad img{width:96px;height:70px;object-fit:cover;border-radius:8px;background:#303035}.ad h4{margin:0 0 4px;font-size:15px}.meta{font-size:12px;color:#aaa}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.acts a,.acts button{font-size:13px;padding:8px 11px;border-radius:8px;text-decoration:none;font-weight:800}
+.acts a{background:#28282d;color:#fff}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.photo{position:relative;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#202024}.photo.main{border-color:#facc15}
+.photo img{width:100%;height:86px;object-fit:cover;display:block}.photo .pa{display:flex;gap:4px;padding:4px}.photo .pa button{flex:1;padding:5px 4px;font-size:11px;border-radius:6px}
+.photo .badge{position:absolute;top:4px;left:4px;background:#facc15;color:#111;font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px}
 .muted{color:#a6a6ac;font-size:13px}[hidden]{display:none!important}
-@media(max-width:720px){.steps{grid-template-columns:1fr 1fr}.kv{grid-template-columns:1fr}}
+#editBox{border-color:#facc15}
+@media(max-width:720px){.steps{grid-template-columns:1fr 1fr}.kv{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.ad{grid-template-columns:72px 1fr}.ad img{width:72px;height:56px}.acts{grid-column:1/-1;justify-content:flex-start}}
 </style></head>
 <body>
 <header><a class="logo" href="/">WROOMER<span>.PL</span></a><nav class="row" style="margin:0"><a href="/">Ogłoszenia</a><button class="dark" id="btnLogout" hidden>Wyloguj</button></nav></header>
 <main>
 <h1>Strefa <span>komisu</span></h1>
-<p class="lead">Masz komis i ogłoszenia na swojej stronie albo na autoplac? Wklej link i udziel zgody, a my przeniesiemy Twoje ogłoszenia na WROOMER.PL i będziemy je aktualizować. Za darmo.</p>
+<p class="lead">Masz komis i ogłoszenia na swojej stronie albo na autoplac? Zarejestruj komis, wklej link i udziel zgody, a my przeniesiemy Twoje ogłoszenia na WROOMER.PL i będziemy je aktualizować. Za darmo.</p>
 <ol class="steps">
-<li>Załóż konto komisu albo zaloguj się.</li>
-<li>Wklej link do swoich ogłoszeń i zaznacz zgodę.</li>
+<li>Zarejestruj komis: dane, adres i link do ogłoszeń.</li>
+<li>Zaznacz zgody na import i edycję ogłoszeń.</li>
 <li>Przenosimy ogłoszenia z treścią i zdjęciami.</li>
-<li>Pilnujemy aktualności: nowe auta, ceny, sprzedane.</li>
+<li>Pilnujemy aktualności, a Ty edytujesz ogłoszenia tutaj.</li>
 </ol>
 
 <div id="globalMsg" class="msg" role="status"></div>
 
-<section class="box" id="authBox" hidden>
-<h2>Konto komisu</h2>
-<p class="muted">Hasło ustalasz tylko Ty. Nie znamy go i nigdy o nie nie poprosimy.</p>
-<form id="authForm">
-<label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required>
-<label for="authPass">Hasło (min. 8 znaków)</label><input id="authPass" type="password" autocomplete="current-password" minlength="8" required>
-<label class="check"><input type="checkbox" id="authTerms"><span>Akceptuję <a href="/regulamin.html" target="_blank" rel="noopener">regulamin</a> (wymagane przy zakładaniu konta).</span></label>
-<div class="row"><button class="yellow" type="submit" id="btnLogin">Zaloguj się</button><button class="dark" type="button" id="btnSignup">Załóż konto komisu</button></div>
+<section class="box" id="guestBox" hidden>
+<div class="tabs"><button type="button" class="on" id="tabRegister">Zarejestruj komis</button><button type="button" id="tabLogin">Mam już konto</button></div>
+<form id="loginForm" hidden>
+<h2 style="margin-top:14px">Logowanie właściciela komisu</h2>
+<label for="loginEmail">E-mail</label><input id="loginEmail" type="email" autocomplete="email" required>
+<label for="loginPass">Hasło</label><input id="loginPass" type="password" autocomplete="current-password" required>
+<div class="row"><button class="yellow" type="submit" id="btnLogin">Zaloguj się</button></div>
 <p class="muted">Nie pamiętasz hasła? Zresetujesz je w okienku logowania na <a href="/">stronie głównej</a>.</p>
 </form>
 </section>
 
-<section class="box" id="formBox" hidden>
-<h2 id="formTitle">Zgłoś komis</h2>
-<form id="komisForm">
-<label for="kNazwa">Nazwa komisu</label><input id="kNazwa" type="text" maxlength="120" required placeholder="np. Auto Salon Smart">
-<label for="kLink">Link do Twoich ogłoszeń</label><input id="kLink" type="url" maxlength="500" required placeholder="https://twojkomis.pl albo https://autoplac.pl/dealer/...">
-<label for="kLinki">Inne strony z tymi samymi autami (opcjonalnie, każdy link w nowej linii, maks. 5)</label><textarea id="kLinki" placeholder="https://..."></textarea>
-<label for="kTel">Telefon do ogłoszeń</label><input id="kTel" type="tel" maxlength="40" placeholder="501 234 567">
-<label for="kMiasto">Miasto</label><input id="kMiasto" type="text" maxlength="80" placeholder="Rydułtowy">
-<label class="check"><input type="checkbox" id="kZgoda"><span id="zgodaText"></span></label>
-<div class="row"><button class="yellow" type="submit" id="btnKomis">Wyślij zgłoszenie</button></div>
+<section class="box" id="komisBox" hidden>
+<h2 id="komisTitle">Rejestracja komisu</h2>
+<form id="komisForm" novalidate>
+<div id="accountFields">
+<h3>Konto</h3>
+<p class="muted">Hasło ustalasz tylko Ty. Nie znamy go i nigdy o nie nie poprosimy.</p>
+<div class="grid">
+<div><label for="rEmail">E-mail (login)</label><input id="rEmail" type="email" autocomplete="email"></div>
+<div><label for="rPass">Hasło (min. 8 znaków)</label><input id="rPass" type="password" autocomplete="new-password" minlength="8"></div>
+</div>
+</div>
+<h3>Dane komisu</h3>
+<div class="grid">
+<div class="full"><label for="kNazwa">Nazwa komisu</label><input id="kNazwa" type="text" maxlength="120" placeholder="np. Auto Salon Smart"></div>
+<div class="full"><label for="kAdres">Adres komisu (ulica, numer, kod pocztowy, miejscowość)</label><input id="kAdres" type="text" maxlength="200" placeholder="ul. Przykładowa 1, 44-280 Rydułtowy"></div>
+<div><label for="kMiasto">Miasto</label><input id="kMiasto" type="text" maxlength="80" placeholder="Rydułtowy"></div>
+<div><label for="kTel">Telefon do ogłoszeń</label><input id="kTel" type="tel" maxlength="40" placeholder="501 234 567"></div>
+<div><label for="kNip">NIP (opcjonalnie)</label><input id="kNip" type="text" inputmode="numeric" maxlength="13" placeholder="10 cyfr"></div>
+<div></div>
+<div class="full"><label for="kLink">Link do Twoich ogłoszeń</label><input id="kLink" type="url" maxlength="500" placeholder="https://twojkomis.pl albo https://autoplac.pl/dealer/..."></div>
+<div class="full"><label for="kLinki">Inne strony z tymi samymi autami (opcjonalnie, każdy link w nowej linii, maks. 5)</label><textarea id="kLinki" placeholder="https://..."></textarea></div>
+</div>
+<h3>Zgody</h3>
+<div class="consents">
+<label class="check all"><input type="checkbox" id="zAll"><span>Zaznacz wszystkie zgody</span></label>
+<label class="check"><input type="checkbox" class="z" data-z="import"><span id="zt-import"></span></label>
+<label class="check"><input type="checkbox" class="z" data-z="zdjecia"><span id="zt-zdjecia"></span></label>
+<label class="check"><input type="checkbox" class="z" data-z="edycja"><span id="zt-edycja"></span></label>
+<label class="check"><input type="checkbox" class="z" data-z="regulamin"><span id="zt-regulamin"></span></label>
+<p class="muted">Wszystkie zgody są wymagane. Możesz je wycofać w każdej chwili w tym miejscu.</p>
+</div>
+<div class="row"><button class="yellow" type="submit" id="btnKomis">Zarejestruj komis</button><button class="dark" type="button" id="btnCancelKomis" hidden>Anuluj</button></div>
 </form>
 </section>
 
 <section class="box" id="statusBox" hidden>
 <h2>Twój komis</h2>
 <div class="kv" id="statusKv"></div>
-<div class="row"><button class="dark" type="button" id="btnEditKomis">Zmień dane lub link</button><button class="danger" type="button" id="btnWithdraw">Wycofaj zgodę na import</button><button class="yellow" type="button" id="btnRenew" hidden>Udziel zgody ponownie</button></div>
+<div class="row"><button class="dark" type="button" id="btnEditKomis">Zmień dane komisu</button><button class="danger" type="button" id="btnWithdraw">Wycofaj zgody</button></div>
 </section>
 
+<section class="box" id="editBox" hidden>
+<h2>Edytuj ogłoszenie</h2>
+<form id="adForm" novalidate>
+<div class="grid">
+<div class="full"><label for="eTitle">Tytuł</label><input id="eTitle" type="text" maxlength="150"></div>
+<div><label for="ePrice">Cena (PLN)</label><input id="ePrice" type="number" min="1" step="1"></div>
+<div><label for="eYear">Rok produkcji</label><input id="eYear" type="number" min="1900" max="2100" step="1"></div>
+<div><label for="eMileage">Przebieg (km)</label><input id="eMileage" type="number" min="0" step="1"></div>
+<div><label for="eFuel">Paliwo</label><select id="eFuel"><option value="">—</option><option value="benzyna">Benzyna</option><option value="diesel">Diesel</option><option value="benzyna+LPG">Benzyna + LPG</option><option value="hybryda">Hybryda</option><option value="elektryczny">Elektryczny</option></select></div>
+<div><label for="eGear">Skrzynia biegów</label><select id="eGear"><option value="">—</option><option value="manualna">Manualna</option><option value="automatyczna">Automatyczna</option></select></div>
+<div><label for="eCapacity">Pojemność (cm³)</label><input id="eCapacity" type="number" min="0" max="20000" step="1"></div>
+<div><label for="ePower">Moc (KM)</label><input id="ePower" type="number" min="0" max="2000" step="1"></div>
+<div><label for="eBody">Nadwozie</label><input id="eBody" type="text" maxlength="40"></div>
+<div><label for="eColor">Kolor</label><input id="eColor" type="text" maxlength="40"></div>
+<div><label for="ePhone">Telefon</label><input id="ePhone" type="tel" maxlength="40"></div>
+<div><label for="eLocation">Lokalizacja</label><input id="eLocation" type="text" maxlength="120"></div>
+<div class="full"><label class="check"><input type="checkbox" id="eTrade"><span>Akceptuję zamianę</span></label></div>
+<div class="full"><label for="eDesc">Opis</label><textarea id="eDesc" rows="10"></textarea></div>
+</div>
+<h3>Zdjęcia</h3>
+<p class="muted">Pierwsze zdjęcie jest główne. Możesz wybrać inne główne albo usunąć zdjęcie z ogłoszenia.</p>
+<div class="photos" id="ePhotos"></div>
+<div class="row"><button class="yellow" type="submit" id="btnSaveAd">Zapisz ogłoszenie</button><button class="dark" type="button" id="btnCancelAd">Anuluj</button></div>
+</form>
+</section>
+
+<section class="box" id="adsBox" hidden>
+<h2>Twoje ogłoszenia <span class="muted" id="adsCount"></span></h2>
+<div id="adsList"></div>
+</section>
 </main>
 <script>
 'use strict';
 const db=window.supabase.createClient('https://bdpydgsfowtuvjnkyeeg.supabase.co','sb_publishable_S1qH_mBZaX7-bzmfJ0IVGA_6hxGbJWd',{auth:{persistSession:true}});
-const ZGODA='Oświadczam, że jestem właścicielem komisu albo osobą upoważnioną do jego reprezentowania. Upoważniam WROOMER.PL do pobierania ogłoszeń komisu (opisy, ceny, zdjęcia, dane kontaktowe) z podanych stron, publikowania ich w serwisie, obróbki zdjęć (kadrowanie, usuwanie znaków wodnych, napisów i plansz) oraz bieżącej aktualizacji i usuwania ogłoszeń, do czasu wycofania tej zgody.';
+const ZGODY={
+  import:'Upoważniam WROOMER.PL do pobierania ogłoszeń komisu (opisy, ceny, parametry, wyposażenie, dane kontaktowe) z podanych stron i publikowania ich w serwisie.',
+  zdjecia:'Upoważniam WROOMER.PL do pobierania zdjęć z ogłoszeń komisu i ich obróbki: kadrowania, zmiany rozmiaru, usuwania znaków wodnych, napisów, plansz i tablic rejestracyjnych.',
+  edycja:'Upoważniam WROOMER.PL do edytowania wszystkich elementów ogłoszeń komisu (tytuł, opis, cena, parametry, wyposażenie, zdjęcia i ich kolejność, lokalizacja, kontakt), ich bieżącej aktualizacji oraz ukrywania i usuwania ogłoszeń aut sprzedanych lub wycofanych.',
+  regulamin:'Oświadczam, że jestem właścicielem komisu albo osobą upoważnioną do jego reprezentowania, mam prawo do treści i zdjęć ogłoszeń komisu i akceptuję Regulamin WROOMER.PL.'
+};
+const STATUS={oczekuje:'Czeka na uruchomienie',aktywny:'Aktywny: ogłoszenia są przenoszone',wstrzymany:'Wstrzymany: zgody wycofane',odrzucony:'Odrzucony'};
+const DRAFT_KEY='wroomer_komis_draft';
 const el=id=>document.getElementById(id);
-const STATUS={oczekuje:'Czeka na uruchomienie',aktywny:'Aktywny: ogłoszenia są przenoszone',wstrzymany:'Wstrzymany: zgoda wycofana',odrzucony:'Odrzucony'};
-let user=null,komis=null,editing=false;
-el('zgodaText').textContent=ZGODA;
+let user=null,komis=null,editingKomis=false,tableReady=true,ads=[],editAd=null,editPhotos=[];
+Object.entries(ZGODY).forEach(([k,v])=>{const s=el('zt-'+k);s.textContent=v;if(k==='regulamin'){s.append(' ');const a=document.createElement('a');a.href='/regulamin.html';a.target='_blank';a.rel='noopener';a.textContent='(Regulamin)';s.append(a);}});
 
-function msg(text,kind){const m=el('globalMsg');m.className='msg'+(kind?' '+kind:'');m.textContent=text||'';}
+function msg(text,kind){const m=el('globalMsg');m.className='msg'+(kind?' '+kind:'');m.textContent=text||'';if(text)m.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function show(id,on){el(id).hidden=!on;}
 function fmtDate(v){if(!v)return '—';try{return new Date(v).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'});}catch(e){return v;}}
-function missingTable(e){return e&&(e.code==='42P01'||e.code==='PGRST205'||/komisy/.test(e.message||'')&&/(does not exist|schema cache)/i.test(e.message||''));}
+function fmtPrice(v){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString('pl-PL')+' PLN':'—';}
+function missingTable(e){return !!e&&(e.code==='42P01'||e.code==='PGRST205');}
 function cleanLinks(text){return [...new Set(String(text||'').split(/\s+/).map(s=>s.trim()).filter(s=>/^https?:\/\/\S{4,}$/i.test(s)))].slice(0,5);}
+function numOrNull(v){const s=String(v??'').trim();if(!s)return null;const n=Number(s);return Number.isFinite(n)?Math.round(n):null;}
+function parseList(v){if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){return [];}}return Array.isArray(v)?v.filter(u=>typeof u==='string'&&/^https:/.test(u)):[];}
+function photoList(ad){let a=parseList(ad.images);if(!a.length)a=parseList(ad.zdjecia);if(!a.length&&ad.image_url)a=[ad.image_url];return [...new Set(a)];}
+
+function consents(){const o={};document.querySelectorAll('.z').forEach(c=>o[c.dataset.z]=c.checked);return o;}
+function allConsents(o){return Object.keys(ZGODY).every(k=>o[k]===true);}
+function syncAll(){el('zAll').checked=[...document.querySelectorAll('.z')].every(c=>c.checked);}
+el('zAll').addEventListener('change',()=>{document.querySelectorAll('.z').forEach(c=>c.checked=el('zAll').checked);});
+document.querySelectorAll('.z').forEach(c=>c.addEventListener('change',syncAll));
+
+function komisPayload(){
+  const link=el('kLink').value.trim();const z=consents();
+  return {nazwa:el('kNazwa').value.trim(),adres:el('kAdres').value.trim(),miasto:el('kMiasto').value.trim()||null,telefon:el('kTel').value.trim()||null,
+    nip:el('kNip').value.replace(/\D/g,'')||null,link,dodatkowe_linki:cleanLinks(el('kLinki').value).filter(u=>u!==link),
+    zgody:z,zgoda:allConsents(z),zgoda_tekst:Object.keys(ZGODY).map(k=>'['+k+'] '+ZGODY[k]).join('\n')};
+}
+function fillKomisForm(k){
+  el('kNazwa').value=k?.nazwa||'';el('kAdres').value=k?.adres||'';el('kMiasto').value=k?.miasto||'';el('kTel').value=k?.telefon||'';
+  el('kNip').value=k?.nip||'';el('kLink').value=k?.link||'';el('kLinki').value=(k?.dodatkowe_linki||[]).join('\n');
+  document.querySelectorAll('.z').forEach(c=>c.checked=!!(k?.zgody&&k.zgody[c.dataset.z]));syncAll();
+}
+function validateKomis(p){
+  if(!p.nazwa||p.nazwa.length<2)return 'Podaj nazwę komisu.';
+  if(!p.adres||p.adres.length<5)return 'Podaj adres komisu.';
+  if(!p.miasto)return 'Podaj miasto.';
+  if(!p.telefon)return 'Podaj telefon do ogłoszeń.';
+  if(!/^https?:\/\/\S{4,}$/i.test(p.link))return 'Link do ogłoszeń musi zaczynać się od https://';
+  if(p.nip&&!/^\d{10}$/.test(p.nip))return 'NIP musi mieć 10 cyfr.';
+  if(!p.zgoda)return 'Zaznacz wszystkie zgody. Bez nich nie możemy przenosić ani edytować Twoich ogłoszeń.';
+  return '';
+}
+
+async function checkTable(){const {error}=await db.from('komisy').select('id',{head:true,count:'exact'}).limit(1);tableReady=!missingTable(error);}
 
 async function refresh(){
-  msg('');
   const {data:{session}}=await db.auth.getSession();
   user=session?.user||null;
   show('btnLogout',!!user);
-  show('authBox',!user);
-  if(!user){show('formBox',false);show('statusBox',false);return;}
-  const {data,error}=await db.from('komisy').select('*').eq('user_id',user.id).maybeSingle();
-  if(error){
-    show('formBox',false);show('statusBox',false);
-    if(missingTable(error))msg('Zgłoszenia komisów uruchamiamy lada dzień. Napisz do nas: kontakt@wroomer.pl.','err');
-    else msg('Nie udało się wczytać danych komisu: '+error.message,'err');
-    return;
+  if(!tableReady)msg('Rejestrację komisów uruchamiamy lada dzień. Do tego czasu napisz do nas: kontakt@wroomer.pl.','err');
+  if(!user){
+    komis=null;show('statusBox',false);show('adsBox',false);show('editBox',false);show('guestBox',true);
+    setGuestTab(el('tabLogin').classList.contains('on')?'login':'register');return;
   }
-  komis=data||null;
+  show('guestBox',false);komis=null;
+  if(tableReady){
+    const {data,error}=await db.from('komisy').select('*').eq('user_id',user.id).maybeSingle();
+    if(error)msg('Nie udało się wczytać danych komisu: '+error.message,'err');
+    komis=data||null;
+    if(!komis)await submitDraftAfterLogin();
+  }
   renderKomis();
+  await loadAds();
 }
+
+function setGuestTab(which){
+  el('tabRegister').classList.toggle('on',which==='register');el('tabLogin').classList.toggle('on',which==='login');
+  show('loginForm',which==='login');
+  if(!user){show('komisBox',which==='register');show('accountFields',true);el('komisTitle').textContent='Rejestracja komisu';el('btnKomis').textContent='Zarejestruj komis';show('btnCancelKomis',false);}
+  el('btnKomis').disabled=!tableReady;
+}
+el('tabRegister').onclick=()=>setGuestTab('register');
+el('tabLogin').onclick=()=>setGuestTab('login');
 
 function renderKomis(){
-  const hasKomis=!!komis;
-  show('formBox',!hasKomis||editing);
-  show('statusBox',hasKomis&&!editing);
-  el('formTitle').textContent=hasKomis?'Zmień dane komisu':'Zgłoś komis';
-  el('btnKomis').textContent=hasKomis?'Zapisz zmiany':'Wyślij zgłoszenie';
-  if(hasKomis&&editing){
-    el('kNazwa').value=komis.nazwa||'';el('kLink').value=komis.link||'';el('kLinki').value=(komis.dodatkowe_linki||[]).join('\n');
-    el('kTel').value=komis.telefon||'';el('kMiasto').value=komis.miasto||'';el('kZgoda').checked=!!komis.zgoda;
-  }
-  if(!hasKomis)return;
+  const has=!!komis;
+  show('accountFields',false);
+  show('komisBox',!has||editingKomis);
+  show('statusBox',has&&!editingKomis);
+  el('komisTitle').textContent=has?'Zmień dane komisu':'Uzupełnij dane komisu';
+  el('btnKomis').textContent=has?'Zapisz zmiany':'Zarejestruj komis';
+  el('btnKomis').disabled=!tableReady;
+  show('btnCancelKomis',has&&editingKomis);
+  if(has&&editingKomis)fillKomisForm(komis);
+  if(!has)return;
   const kv=el('statusKv');kv.replaceChildren();
-  const add=(k,v,isNode)=>{const a=document.createElement('div');a.textContent=k;const b=document.createElement('div');if(isNode)b.append(v);else b.textContent=v;kv.append(a,b);};
-  const tag=document.createElement('span');tag.className='tag '+komis.status;tag.textContent=STATUS[komis.status]||komis.status;add('Status',tag,true);
-  add('Nazwa',komis.nazwa);
-  const links=[komis.link,...(komis.dodatkowe_linki||[])];const frag=document.createDocumentFragment();
-  links.forEach((u,i)=>{if(i)frag.append(document.createElement('br'));const a=document.createElement('a');a.href=u;a.textContent=u;a.target='_blank';a.rel='noopener nofollow';frag.append(a);});
-  add('Źródła ogłoszeń',frag,true);
-  add('Telefon',komis.telefon||'—');add('Miasto',komis.miasto||'—');
-  add('Zgoda na import',komis.zgoda?'udzielona '+fmtDate(komis.zgoda_at):'wycofana');
+  const add=(k,v)=>{const a=document.createElement('div');a.textContent=k;const b=document.createElement('div');if(v instanceof Node)b.append(v);else b.textContent=v??'—';kv.append(a,b);};
+  const tag=document.createElement('span');tag.className='tag '+komis.status;tag.textContent=STATUS[komis.status]||komis.status;add('Status',tag);
+  add('Nazwa',komis.nazwa);add('Adres',komis.adres);add('Miasto',komis.miasto||'—');add('Telefon',komis.telefon||'—');if(komis.nip)add('NIP',komis.nip);
+  const frag=document.createDocumentFragment();[komis.link,...(komis.dodatkowe_linki||[])].forEach((u,i)=>{if(i)frag.append(document.createElement('br'));const a=document.createElement('a');a.href=u;a.textContent=u;a.target='_blank';a.rel='noopener nofollow';frag.append(a);});
+  add('Źródła ogłoszeń',frag);
+  add('Zgody',komis.zgoda?'udzielone '+fmtDate(komis.zgoda_at)+' (import, zdjęcia, edycja, regulamin)':'wycofane');
   add('Ostatnia aktualizacja',fmtDate(komis.ostatnia_synchronizacja));
   if(komis.uwagi_admin)add('Wiadomość od WROOMER.PL',komis.uwagi_admin);
-  show('btnWithdraw',komis.zgoda);show('btnRenew',!komis.zgoda);
+  el('btnWithdraw').hidden=!komis.zgoda;
+  el('btnEditKomis').textContent=komis.zgoda?'Zmień dane komisu':'Zmień dane i udziel zgód ponownie';
 }
 
+async function loadAds(){
+  if(!user){show('adsBox',false);return;}
+  const {data,error}=await db.from('ogloszenia').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(500);
+  show('adsBox',true);
+  const list=el('adsList');list.replaceChildren();
+  if(error){list.textContent='Nie udało się wczytać ogłoszeń: '+error.message;return;}
+  ads=data||[];
+  el('adsCount').textContent=ads.length?'('+ads.filter(r=>r.status==='active').length+' widocznych, razem '+ads.length+')':'';
+  if(!ads.length){const p=document.createElement('p');p.className='muted';p.textContent=komis?.status==='aktywny'?'Ogłoszenia pojawią się tu po najbliższym imporcie.':'Ogłoszenia pojawią się tu, gdy uruchomimy import Twojego komisu.';list.append(p);return;}
+  ads.forEach(r=>{
+    const box=document.createElement('div');box.className='ad';
+    const img=document.createElement('img');img.alt='';img.loading='lazy';const first=photoList(r)[0];if(first)img.src=first;
+    const mid=document.createElement('div');const h=document.createElement('h4');h.textContent=r.title||'(bez tytułu)';
+    const meta=document.createElement('div');meta.className='meta';const km=r.mileage??r.przebieg;
+    meta.textContent=[fmtPrice(r.price??r.cena),r.year||r.rocznik||'',km?Number(km).toLocaleString('pl-PL')+' km':'',r.status==='active'?'widoczne':r.status==='pending'?'czeka na publikację':'ukryte'].filter(Boolean).join(' · ');
+    mid.append(h,meta);
+    const acts=document.createElement('div');acts.className='acts';
+    const eb=document.createElement('button');eb.type='button';eb.className='yellow';eb.textContent='Edytuj';eb.onclick=()=>openEdit(r);acts.append(eb);
+    if(r.status==='active'||r.status==='inactive'){const t=document.createElement('button');t.type='button';t.className='dark';t.textContent=r.status==='active'?'Ukryj (sprzedane)':'Pokaż ponownie';t.onclick=()=>toggleAd(r,t);acts.append(t);}
+    if(r.status==='active'){const v=document.createElement('a');v.href='/?ogloszenie='+encodeURIComponent(r.id);v.target='_blank';v.rel='noopener';v.textContent='Zobacz';acts.append(v);}
+    box.append(img,mid,acts);list.append(box);
+  });
+}
 
-el('authForm').addEventListener('submit',async e=>{
-  e.preventDefault();const btn=el('btnLogin');btn.disabled=true;msg('');
-  try{const {error}=await db.auth.signInWithPassword({email:el('authEmail').value.trim(),password:el('authPass').value});if(error)throw error;await refresh();}
-  catch(err){msg('Logowanie nieudane: '+err.message,'err');}finally{btn.disabled=false;}
+async function toggleAd(r,btn){
+  const next=r.status==='active'?'inactive':'active';
+  if(next==='inactive'&&!confirm('Ukryć ogłoszenie „'+(r.title||'')+'”? Zniknie ze strony, ale możesz je przywrócić.'))return;
+  btn.disabled=true;
+  const {data,error}=await db.from('ogloszenia').update({status:next}).eq('id',r.id).eq('user_id',user.id).select('id');
+  btn.disabled=false;
+  if(error||!data?.length){msg('Nie udało się zmienić ogłoszenia'+(error?': '+error.message:'.'),'err');return;}
+  msg(next==='inactive'?'Ogłoszenie ukryte.':'Ogłoszenie znów jest widoczne.','ok');
+  await loadAds();
+}
+
+function openEdit(r){
+  editAd=r;
+  el('eTitle').value=r.title||'';el('ePrice').value=r.price??r.cena??'';el('eYear').value=r.year??r.rocznik??'';
+  el('eMileage').value=r.mileage??r.przebieg??'';
+  const fuelRaw=r.fuel??r.paliwo??'';const fuel=String(fuelRaw).toLowerCase();
+  let fo=[...el('eFuel').options].find(o=>o.value.toLowerCase()===fuel);
+  if(!fo&&fuel){fo=document.createElement('option');fo.value=fuelRaw;fo.textContent=fuelRaw;el('eFuel').append(fo);}
+  el('eFuel').value=fo?fo.value:'';
+  const gear=String(r.gear??r.skrzynia??'').toLowerCase();el('eGear').value=/auto/.test(gear)?'automatyczna':/manu/.test(gear)?'manualna':'';
+  el('eCapacity').value=r.capacity??'';el('ePower').value=r.power??'';el('eBody').value=r.body??'';el('eColor').value=r.color??'';
+  el('ePhone').value=r.phone??r.telefon??'';el('eLocation').value=r.location??r.lokalizacja??'';el('eTrade').checked=r.accepts_trade===true;
+  el('eDesc').value=r.description??r.opis??'';
+  editPhotos=photoList(r);renderPhotos();
+  show('editBox',true);el('editBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderPhotos(){
+  const box=el('ePhotos');box.replaceChildren();
+  if(!editPhotos.length){const p=document.createElement('p');p.className='muted';p.textContent='Brak zdjęć.';box.append(p);return;}
+  editPhotos.forEach((u,i)=>{
+    const d=document.createElement('div');d.className='photo'+(i===0?' main':'');
+    const img=document.createElement('img');img.src=u;img.alt='Zdjęcie '+(i+1);img.loading='lazy';d.append(img);
+    if(i===0){const b=document.createElement('span');b.className='badge';b.textContent='Główne';d.append(b);}
+    const pa=document.createElement('div');pa.className='pa';
+    if(i>0){const m=document.createElement('button');m.type='button';m.className='dark';m.textContent='Ustaw główne';m.onclick=()=>{editPhotos.splice(i,1);editPhotos.unshift(u);renderPhotos();};pa.append(m);}
+    const x=document.createElement('button');x.type='button';x.className='danger';x.textContent='Usuń';x.onclick=()=>{editPhotos.splice(i,1);renderPhotos();};pa.append(x);
+    d.append(pa);box.append(d);
+  });
+}
+el('btnCancelAd').onclick=()=>{editAd=null;show('editBox',false);};
+el('adForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!editAd)return;
+  const price=numOrNull(el('ePrice').value);const title=el('eTitle').value.trim();
+  if(!title){msg('Podaj tytuł ogłoszenia.','err');return;}
+  if(!price||price<1){msg('Podaj prawidłową cenę.','err');return;}
+  if(!editPhotos.length&&!confirm('Ogłoszenie nie będzie miało żadnego zdjęcia. Zapisać mimo to?'))return;
+  const year=numOrNull(el('eYear').value),mileage=numOrNull(el('eMileage').value),fuel=el('eFuel').value||null,gear=el('eGear').value||null;
+  const phone=el('ePhone').value.trim()||null,loc=el('eLocation').value.trim()||null,desc=el('eDesc').value.trim();
+  const p={title,price,cena:price,year,rocznik:year,mileage,przebieg:mileage,fuel,paliwo:fuel,gear,skrzynia:gear,
+    capacity:numOrNull(el('eCapacity').value),power:numOrNull(el('ePower').value),body:el('eBody').value.trim()||null,color:el('eColor').value.trim()||null,
+    phone,telefon:phone,location:loc,lokalizacja:loc,accepts_trade:el('eTrade').checked,description:desc,opis:desc,
+    images:editPhotos,zdjecia:editPhotos,image_url:editPhotos[0]||null};
+  const btn=el('btnSaveAd');btn.disabled=true;
+  const {data,error}=await db.from('ogloszenia').update(p).eq('id',editAd.id).eq('user_id',user.id).select('id');
+  btn.disabled=false;
+  if(error||!data?.length){msg('Nie udało się zapisać ogłoszenia'+(error?': '+error.message:'. Brak uprawnień do tego ogłoszenia.'),'err');return;}
+  editAd=null;show('editBox',false);msg('Zapisano ogłoszenie.','ok');await loadAds();
 });
-el('btnSignup').onclick=async()=>{
-  const email=el('authEmail').value.trim(),pass=el('authPass').value;
-  if(!el('authTerms').checked){msg('Aby założyć konto, zaakceptuj regulamin.','err');return;}
-  if(!email||pass.length<8){msg('Podaj e-mail i hasło (min. 8 znaków).','err');return;}
-  const btn=el('btnSignup');btn.disabled=true;msg('');
-  try{
-    const {data,error}=await db.auth.signUp({email,password:pass,options:{emailRedirectTo:location.origin+'/komis.html'}});
-    if(error)throw error;
-    if(data.session){await refresh();msg('Konto założone. Uzupełnij teraz dane komisu.','ok');}
-    else msg('Konto założone. Kliknij link w e-mailu od nas, potem zaloguj się tutaj i uzupełnij dane komisu.','ok');
-  }catch(err){msg('Nie udało się założyć konta: '+err.message,'err');}finally{btn.disabled=false;}
-};
-el('btnLogout').onclick=async()=>{await db.auth.signOut();komis=null;editing=false;await refresh();};
-el('btnEditKomis').onclick=()=>{editing=true;renderKomis();el('kNazwa').focus();};
+
+async function insertKomis(p){const {error}=await db.from('komisy').insert([{...p,user_id:user.id}]).select('id');if(error)throw error;}
+async function submitDraftAfterLogin(){
+  let draft=null;try{draft=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');}catch(e){}
+  if(!draft||draft.email!==user.email)return;
+  try{await insertKomis(draft.payload);localStorage.removeItem(DRAFT_KEY);const {data}=await db.from('komisy').select('*').eq('user_id',user.id).maybeSingle();komis=data||null;msg('Komis zarejestrowany. Sprawdzimy link i uruchomimy przenoszenie ogłoszeń.','ok');}
+  catch(e){fillKomisForm(draft.payload);msg('Dokończ rejestrację komisu: '+e.message,'err');}
+}
 
 el('komisForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  if(!el('kZgoda').checked){msg('Bez zgody nie możemy przenosić Twoich ogłoszeń. Zaznacz zgodę, aby wysłać zgłoszenie.','err');return;}
-  const payload={nazwa:el('kNazwa').value.trim(),link:el('kLink').value.trim(),dodatkowe_linki:cleanLinks(el('kLinki').value).filter(u=>u!==el('kLink').value.trim()),telefon:el('kTel').value.trim()||null,miasto:el('kMiasto').value.trim()||null,zgoda:true,zgoda_tekst:ZGODA};
-  if(!/^https?:\/\//i.test(payload.link)){msg('Link musi zaczynać się od https://','err');return;}
+  if(!tableReady){msg('Rejestrację komisów uruchamiamy lada dzień. Napisz do nas: kontakt@wroomer.pl.','err');return;}
+  const p=komisPayload();
+  if(!user){const email=el('rEmail').value.trim();if(!email||el('rPass').value.length<8){msg('Podaj e-mail i hasło do konta (min. 8 znaków).','err');return;}}
+  const problem=validateKomis(p);if(problem){msg(problem,'err');return;}
   const btn=el('btnKomis');btn.disabled=true;msg('');
   try{
-    const q=komis?db.from('komisy').update(payload).eq('id',komis.id).eq('user_id',user.id):db.from('komisy').insert([{...payload,user_id:user.id}]);
-    const {error}=await q.select('id');
-    if(error){if(missingTable(error))throw new Error('zgłoszenia komisów uruchamiamy lada dzień. Napisz do nas: kontakt@wroomer.pl.');throw error;}
-    const wasNew=!komis;editing=false;await refresh();
-    msg(wasNew?'Dziękujemy! Sprawdzimy link i uruchomimy przenoszenie ogłoszeń. Status zobaczysz tutaj.':'Zapisano zmiany.','ok');
-  }catch(err){msg('Nie udało się zapisać: '+err.message,'err');}finally{btn.disabled=false;}
+    if(!user){
+      const email=el('rEmail').value.trim(),pass=el('rPass').value;
+      const {data,error}=await db.auth.signUp({email,password:pass,options:{emailRedirectTo:location.origin+'/komis.html'}});
+      if(error)throw error;
+      if(!data.session){
+        localStorage.setItem(DRAFT_KEY,JSON.stringify({email,payload:p}));
+        msg('Prawie gotowe! Wysłaliśmy e-mail na '+email+'. Kliknij link w wiadomości, a potem zaloguj się tutaj: rejestracja komisu dokończy się sama.','ok');
+        setGuestTab('login');el('loginEmail').value=email;return;
+      }
+      user=data.session.user;await insertKomis(p);
+    }else if(komis){
+      const {error}=await db.from('komisy').update(p).eq('id',komis.id).eq('user_id',user.id).select('id');
+      if(error)throw error;
+    }else{
+      await insertKomis(p);
+    }
+    const wasNew=!komis;editingKomis=false;await refresh();
+    msg(wasNew?'Komis zarejestrowany. Sprawdzimy link i uruchomimy przenoszenie ogłoszeń. Status zobaczysz tutaj.':'Zapisano zmiany.','ok');
+  }catch(err){msg('Nie udało się zapisać: '+err.message,'err');}
+  finally{btn.disabled=!tableReady;}
 });
+el('btnCancelKomis').onclick=()=>{editingKomis=false;renderKomis();};
 
+el('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=el('btnLogin');btn.disabled=true;msg('');
+  try{const {error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),password:el('loginPass').value});if(error)throw error;await refresh();}
+  catch(err){msg('Logowanie nieudane: '+err.message,'err');}finally{btn.disabled=false;}
+});
+el('btnLogout').onclick=async()=>{await db.auth.signOut();komis=null;editingKomis=false;editAd=null;msg('');await refresh();};
+el('btnEditKomis').onclick=()=>{editingKomis=true;renderKomis();el('kNazwa').focus();};
 el('btnWithdraw').onclick=async()=>{
-  if(!confirm('Wycofać zgodę? Przestaniemy dodawać i aktualizować Twoje ogłoszenia, a te już opublikowane ukryjemy.'))return;
-  const {error}=await db.from('komisy').update({zgoda:false}).eq('id',komis.id).eq('user_id',user.id);
-  if(error){msg('Nie udało się wycofać zgody: '+error.message,'err');return;}
-  await refresh();msg('Zgoda wycofana. Import jest wstrzymany.','ok');
+  if(!confirm('Wycofać zgody? Przestaniemy dodawać, aktualizować i edytować Twoje ogłoszenia. Te już opublikowane możesz ukryć albo edytować tutaj.'))return;
+  const z={};Object.keys(ZGODY).forEach(k=>z[k]=false);
+  const {error}=await db.from('komisy').update({zgoda:false,zgody:z}).eq('id',komis.id).eq('user_id',user.id);
+  if(error){msg('Nie udało się wycofać zgód: '+error.message,'err');return;}
+  await refresh();msg('Zgody wycofane. Import jest wstrzymany.','ok');
 };
-el('btnRenew').onclick=()=>{editing=true;renderKomis();el('kZgoda').checked=false;el('kZgoda').focus();};
 
-db.auth.onAuthStateChange(()=>{});
-refresh();
+(async()=>{await checkTable();await refresh();})();
 </script>
 </body></html>
