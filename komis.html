@@ -194,7 +194,7 @@ function validateKomis(p){
   return '';
 }
 
-async function checkTable(){const {error}=await db.from('komisy').select('id',{head:true,count:'exact'}).limit(1);tableReady=!missingTable(error);}
+async function checkTable(){const {error}=await db.from('komisy').select('id').limit(1);tableReady=!missingTable(error);}
 
 async function refresh(){
   const {data:{session}}=await db.auth.getSession();
