@@ -39,6 +39,9 @@ export default async function handler(req,res){
     if(!car){res.setHeader('X-Robots-Tag','noindex, nofollow');res.status(404).send('Nie znaleziono ogłoszenia');return;}
     const title=String(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
     const url='https://www.wroomer.pl/auto/'+encodeURIComponent(slug);
+    const titleCity=String(car.location||car.lokalizacja||car.miasto||'').split(',')[0].trim();
+    const titlePrice=Number(car.price??car.cena);
+    const pageTitle=[title,[Number.isFinite(titlePrice)&&titlePrice>0?titlePrice.toLocaleString('pl-PL')+' zł':'',/^[\p{L} .-]{2,40}$/u.test(titleCity)?titleCity:''].filter(Boolean).join(', ')].filter(Boolean).join(' – ');
     const publicDescription=cleanPublicDescription(car.description||car.opis||'');
     const description=[title,car.location||car.lokalizacja||car.miasto,Number.isFinite(Number(car.price??car.cena))&&Number(car.price??car.cena)>0?Number(car.price??car.cena).toLocaleString('pl-PL')+' zł':'',publicDescription.replace(/\s+/g,' ').slice(0,95)].filter(Boolean).join(' • ').slice(0,160);
     const pictures=globalThis.WroomerPhotos.listingPhotos(car).slice(0,30);
@@ -83,7 +86,7 @@ export default async function handler(req,res){
       '<script type="application/ld+json" id="listing-structured-data">'+jsonLd+'</script>'+
       '<script type="application/ld+json" id="listing-breadcrumbs">'+breadcrumbLd+'</script>';
     const html=template
-      .replace(/<title>[^<]*<\/title>/i,'<title>'+esc(title)+' | WROOMER.PL</title>')
+      .replace(/<title>[^<]*<\/title>/i,'<title>'+esc(pageTitle)+' | WROOMER.PL</title>')
       .replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+esc(description)+'">')
       .replace(/<meta property="og:title" content="[^"]*">/i,'<meta property="og:title" content="'+esc(title)+'">')
       .replace(/<meta property="og:description" content="[^"]*">/i,'<meta property="og:description" content="'+esc(description)+'">')
