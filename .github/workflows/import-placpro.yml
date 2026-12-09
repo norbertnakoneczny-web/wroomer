@@ -1,0 +1,30 @@
+name: Import ogłoszeń PlacPro
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # co 3 godziny
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Tylko podgląd (bez zmian w bazie)'
+        type: boolean
+        default: false
+concurrency:
+  group: import-placpro
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Import plików XML komisów
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PLACPRO_FEEDS: ${{ secrets.PLACPRO_FEEDS }}
+        run: |
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo 'Brak sekretu SUPABASE_SERVICE_ROLE_KEY' && exit 1)
+          test -n "$PLACPRO_FEEDS" || (echo 'Brak sekretu PLACPRO_FEEDS' && exit 1)
+          node --experimental-detect-module scripts/import-placpro.mjs ${{ inputs.dry && '--dry' || '' }}
