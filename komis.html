@@ -42,6 +42,7 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 .photo .badge{position:absolute;top:4px;left:4px;background:#facc15;color:#111;font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px}
 .muted{color:#a6a6ac;font-size:13px}[hidden]{display:none!important}
 #editBox{border-color:#facc15}
+.kcard{border:1px solid #343439;border-radius:12px;background:#121214;padding:14px;margin:10px 0}.kcard.sel{border-color:#facc15}.kcard h4{margin:0 0 8px;font-size:16px}.kcard .row{margin-top:10px}.kcard textarea{min-height:56px}.kcard select{max-width:260px}#adminBox{border-color:#3b82f6}
 @media(max-width:720px){.steps{grid-template-columns:1fr 1fr}.kv{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.ad{grid-template-columns:72px 1fr}.ad img{width:72px;height:56px}.acts{grid-column:1/-1;justify-content:flex-start}}
 </style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script></head>
 <body>
@@ -91,6 +92,7 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 <div class="full"><label for="kLink">Link do Twoich ogłoszeń</label><input id="kLink" type="url" maxlength="500" placeholder="https://twojkomis.pl albo https://autoplac.pl/dealer/..."></div>
 <div class="full"><label for="kLinki">Inne strony z tymi samymi autami (opcjonalnie, każdy link w nowej linii, maks. 5)</label><textarea id="kLinki" placeholder="https://..."></textarea></div>
 </div>
+<div id="consentsWrap">
 <h3>Zgody</h3>
 <div class="consents">
 <label class="check all"><input type="checkbox" id="zAll"><span>Zaznacz wszystkie zgody</span></label>
@@ -100,6 +102,7 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 <label class="check"><input type="checkbox" class="z" data-z="regulamin"><span id="zt-regulamin"></span></label>
 <p class="muted">Wszystkie zgody są wymagane. Możesz je wycofać w każdej chwili w tym miejscu.</p>
 </div>
+</div>
 <div class="row"><button class="yellow" type="submit" id="btnKomis">Zarejestruj komis</button><button class="dark" type="button" id="btnCancelKomis" hidden>Anuluj</button></div>
 </form>
 </section>
@@ -108,6 +111,13 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 <h2>Twój komis</h2>
 <div class="kv" id="statusKv"></div>
 <div class="row"><button class="dark" type="button" id="btnEditKomis">Zmień dane komisu</button><button class="danger" type="button" id="btnWithdraw">Wycofaj zgody</button></div>
+</section>
+
+<section class="box" id="adminBox" hidden>
+<h2>Panel administratora: komisy <span class="muted" id="adminCount"></span></h2>
+<p class="muted">Widzisz to, bo jesteś zalogowany jako administrator WROOMER.PL. Zmieniasz tu status komisu, jego dane, wiadomość dla właściciela i ogłoszenia komisu.</p>
+<div class="tabs" id="adminFilter"><button type="button" class="on" data-f="">Wszystkie</button><button type="button" data-f="oczekuje">Oczekujące</button><button type="button" data-f="aktywny">Aktywne</button><button type="button" data-f="wstrzymany">Wstrzymane</button><button type="button" data-f="odrzucony">Odrzucone</button></div>
+<div id="adminList"></div>
 </section>
 
 <section class="box" id="editBox" hidden>
@@ -137,7 +147,7 @@ button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:8
 </section>
 
 <section class="box" id="adsBox" hidden>
-<h2>Twoje ogłoszenia <span class="muted" id="adsCount"></span></h2>
+<h2><span id="adsTitle">Twoje ogłoszenia</span> <span class="muted" id="adsCount"></span></h2>
 <div id="adsList"></div>
 </section>
 </main>
@@ -154,6 +164,8 @@ const STATUS={oczekuje:'Czeka na uruchomienie',aktywny:'Aktywny: ogłoszenia są
 const DRAFT_KEY='wroomer_komis_draft';
 const el=id=>document.getElementById(id);
 let user=null,komis=null,editingKomis=false,tableReady=true,ads=[],editAd=null,editPhotos=[];
+let isAdmin=false,adminKomisy=[],adminFilter='',viewKomis=null,adminEditKomis=null;
+const adsOwner=()=>viewKomis?viewKomis.user_id:user.id;
 Object.entries(ZGODY).forEach(([k,v])=>{const s=el('zt-'+k);s.textContent=v;if(k==='regulamin'){s.append(' ');const a=document.createElement('a');a.href='/regulamin.html';a.target='_blank';a.rel='noopener';a.textContent='(Regulamin)';s.append(a);}});
 
 function msg(text,kind){const m=el('globalMsg');m.className='msg'+(kind?' '+kind:'');m.textContent=text||'';if(text)m.scrollIntoView({block:'nearest',behavior:'smooth'});}
@@ -202,10 +214,16 @@ async function refresh(){
   show('btnLogout',!!user);
   if(!tableReady)msg('Rejestrację komisów uruchamiamy lada dzień. Do tego czasu napisz do nas: kontakt@wroomer.pl.','err');
   if(!user){
-    komis=null;show('statusBox',false);show('adsBox',false);show('editBox',false);show('guestBox',true);
+    komis=null;isAdmin=false;viewKomis=null;adminEditKomis=null;show('adminBox',false);show('statusBox',false);show('adsBox',false);show('editBox',false);show('guestBox',true);
     setGuestTab(el('tabLogin').classList.contains('on')?'login':'register');return;
   }
   show('guestBox',false);komis=null;
+  const adm=await db.rpc('is_wroomer_admin');isAdmin=adm.data===true;
+  if(isAdmin&&tableReady){
+    show('statusBox',false);show('komisBox',!!adminEditKomis);show('adminBox',true);
+    await loadAdmin();await loadAds();return;
+  }
+  show('adminBox',false);
   if(tableReady){
     const {data,error}=await db.from('komisy').select('*').eq('user_id',user.id).maybeSingle();
     if(error)msg('Nie udało się wczytać danych komisu: '+error.message,'err');
@@ -219,7 +237,7 @@ async function refresh(){
 function setGuestTab(which){
   el('tabRegister').classList.toggle('on',which==='register');el('tabLogin').classList.toggle('on',which==='login');
   show('loginForm',which==='login');
-  if(!user){show('komisBox',which==='register');show('accountFields',true);el('komisTitle').textContent='Rejestracja komisu';el('btnKomis').textContent='Zarejestruj komis';show('btnCancelKomis',false);}
+  if(!user){show('komisBox',which==='register');show('accountFields',true);show('consentsWrap',true);el('komisTitle').textContent='Rejestracja komisu';el('btnKomis').textContent='Zarejestruj komis';show('btnCancelKomis',false);}
   el('btnKomis').disabled=!tableReady;
 }
 el('tabRegister').onclick=()=>setGuestTab('register');
@@ -227,7 +245,7 @@ el('tabLogin').onclick=()=>setGuestTab('login');
 
 function renderKomis(){
   const has=!!komis;
-  show('accountFields',false);
+  show('accountFields',false);show('consentsWrap',true);
   show('komisBox',!has||editingKomis);
   show('statusBox',has&&!editingKomis);
   el('komisTitle').textContent=has?'Zmień dane komisu':'Uzupełnij dane komisu';
@@ -250,14 +268,15 @@ function renderKomis(){
 }
 
 async function loadAds(){
-  if(!user){show('adsBox',false);return;}
-  const {data,error}=await db.from('ogloszenia').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(500);
+  if(!user||(isAdmin&&!viewKomis)){show('adsBox',false);return;}
+  el('adsTitle').textContent=viewKomis?'Ogłoszenia komisu: '+viewKomis.nazwa:'Twoje ogłoszenia';
+  const {data,error}=await db.from('ogloszenia').select('*').eq('user_id',adsOwner()).order('created_at',{ascending:false}).limit(500);
   show('adsBox',true);
   const list=el('adsList');list.replaceChildren();
   if(error){list.textContent='Nie udało się wczytać ogłoszeń: '+error.message;return;}
   ads=data||[];
   el('adsCount').textContent=ads.length?'('+ads.filter(r=>r.status==='active').length+' widocznych, razem '+ads.length+')':'';
-  if(!ads.length){const p=document.createElement('p');p.className='muted';p.textContent=komis?.status==='aktywny'?'Ogłoszenia pojawią się tu po najbliższym imporcie.':'Ogłoszenia pojawią się tu, gdy uruchomimy import Twojego komisu.';list.append(p);return;}
+  if(!ads.length){const p=document.createElement('p');p.className='muted';p.textContent=viewKomis?'Ten komis nie ma jeszcze przypisanych ogłoszeń. Przypisz je w panelu administratora powyżej.':komis?.status==='aktywny'?'Ogłoszenia pojawią się tu po najbliższym imporcie.':'Ogłoszenia pojawią się tu, gdy uruchomimy import Twojego komisu.';list.append(p);return;}
   ads.forEach(r=>{
     const box=document.createElement('div');box.className='ad';
     const img=document.createElement('img');img.alt='';img.loading='lazy';const first=photoList(r)[0];if(first)img.src=first;
@@ -277,7 +296,7 @@ async function toggleAd(r,btn){
   const next=r.status==='active'?'inactive':'active';
   if(next==='inactive'&&!confirm('Ukryć ogłoszenie „'+(r.title||'')+'”? Zniknie ze strony, ale możesz je przywrócić.'))return;
   btn.disabled=true;
-  const {data,error}=await db.from('ogloszenia').update({status:next}).eq('id',r.id).eq('user_id',user.id).select('id');
+  const {data,error}=await db.from('ogloszenia').update({status:next}).eq('id',r.id).eq('user_id',adsOwner()).select('id');
   btn.disabled=false;
   if(error||!data?.length){msg('Nie udało się zmienić ogłoszenia'+(error?': '+error.message:'.'),'err');return;}
   msg(next==='inactive'?'Ogłoszenie ukryte.':'Ogłoszenie znów jest widoczne.','ok');
@@ -326,7 +345,7 @@ el('adForm').addEventListener('submit',async e=>{
     phone,telefon:phone,location:loc,lokalizacja:loc,accepts_trade:el('eTrade').checked,description:desc,opis:desc,
     images:editPhotos,zdjecia:editPhotos,image_url:editPhotos[0]||null};
   const btn=el('btnSaveAd');btn.disabled=true;
-  const {data,error}=await db.from('ogloszenia').update(p).eq('id',editAd.id).eq('user_id',user.id).select('id');
+  const {data,error}=await db.from('ogloszenia').update(p).eq('id',editAd.id).eq('user_id',adsOwner()).select('id');
   btn.disabled=false;
   if(error||!data?.length){msg('Nie udało się zapisać ogłoszenia'+(error?': '+error.message:'. Brak uprawnień do tego ogłoszenia.'),'err');return;}
   editAd=null;show('editBox',false);msg('Zapisano ogłoszenie.','ok');await loadAds();
@@ -344,6 +363,16 @@ el('komisForm').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!tableReady){msg('Rejestrację komisów uruchamiamy lada dzień. Napisz do nas: kontakt@wroomer.pl.','err');return;}
   const p=komisPayload();
+  if(isAdmin&&adminEditKomis){
+    delete p.zgody;delete p.zgoda;delete p.zgoda_tekst;
+    const problem=validateKomis({...p,zgoda:true});if(problem){msg(problem,'err');return;}
+    const btn=el('btnKomis');btn.disabled=true;
+    const {data,error}=await db.from('komisy').update(p).eq('id',adminEditKomis.id).select('*');
+    btn.disabled=false;
+    if(error||!data?.length){msg('Nie udało się zapisać danych komisu'+(error?': '+error.message:'.'),'err');return;}
+    if(viewKomis?.id===adminEditKomis.id)viewKomis=data[0];
+    adminEditKomis=null;show('komisBox',false);await loadAdmin();msg('Zapisano dane komisu.','ok');return;
+  }
   if(!user){const email=el('rEmail').value.trim();if(!email||el('rPass').value.length<8){msg('Podaj e-mail i hasło do konta (min. 8 znaków).','err');return;}}
   const problem=validateKomis(p);if(problem){msg(problem,'err');return;}
   const btn=el('btnKomis');btn.disabled=true;msg('');
@@ -369,14 +398,14 @@ el('komisForm').addEventListener('submit',async e=>{
   }catch(err){msg('Nie udało się zapisać: '+err.message,'err');}
   finally{btn.disabled=!tableReady;}
 });
-el('btnCancelKomis').onclick=()=>{editingKomis=false;renderKomis();};
+el('btnCancelKomis').onclick=()=>{if(adminEditKomis){adminEditKomis=null;show('komisBox',false);return;}editingKomis=false;renderKomis();};
 
 el('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();const btn=el('btnLogin');btn.disabled=true;msg('');
   try{const {error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),password:el('loginPass').value});if(error)throw error;await refresh();}
   catch(err){msg('Logowanie nieudane: '+err.message,'err');}finally{btn.disabled=false;}
 });
-el('btnLogout').onclick=async()=>{await db.auth.signOut();komis=null;editingKomis=false;editAd=null;msg('');await refresh();};
+el('btnLogout').onclick=async()=>{await db.auth.signOut();komis=null;editingKomis=false;editAd=null;isAdmin=false;viewKomis=null;adminEditKomis=null;msg('');await refresh();};
 el('btnEditKomis').onclick=()=>{editingKomis=true;renderKomis();el('kNazwa').focus();};
 el('btnWithdraw').onclick=async()=>{
   if(!confirm('Wycofać zgody? Przestaniemy dodawać, aktualizować i edytować Twoje ogłoszenia. Te już opublikowane możesz ukryć albo edytować tutaj.'))return;
@@ -385,6 +414,90 @@ el('btnWithdraw').onclick=async()=>{
   if(error){msg('Nie udało się wycofać zgód: '+error.message,'err');return;}
   await refresh();msg('Zgody wycofane. Import jest wstrzymany.','ok');
 };
+
+// ===== Panel administratora komisów (widoczny tylko dla is_wroomer_admin) =====
+async function loadAdmin(){
+  const {data,error}=await db.from('komisy').select('*').order('created_at',{ascending:false});
+  if(error){msg('Nie udało się wczytać komisów: '+error.message,'err');adminKomisy=[];}else adminKomisy=data||[];
+  if(viewKomis)viewKomis=adminKomisy.find(k=>k.id===viewKomis.id)||null;
+  renderAdmin();
+}
+document.querySelectorAll('#adminFilter button').forEach(b=>b.onclick=()=>{adminFilter=b.dataset.f;document.querySelectorAll('#adminFilter button').forEach(x=>x.classList.toggle('on',x===b));renderAdmin();});
+function parseListingRefs(text){
+  const ids=new Set(),slugs=new Set();
+  String(text||'').split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean).forEach(t=>{
+    const u=t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    if(u){ids.add(u[0].toLowerCase());return;}
+    const m=t.match(/\/auto\/([a-zA-Z0-9_-]{1,150})/)||t.match(/^([a-zA-Z0-9_-]{3,150})$/);if(m)slugs.add(m[1]);
+  });
+  return {ids:[...ids],slugs:[...slugs]};
+}
+function renderAdmin(){
+  const list=el('adminList');list.replaceChildren();
+  const rows=adminKomisy.filter(k=>!adminFilter||k.status===adminFilter);
+  const waiting=adminKomisy.filter(k=>k.status==='oczekuje').length;
+  el('adminCount').textContent='('+adminKomisy.length+(waiting?', oczekuje: '+waiting:'')+')';
+  if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent=adminKomisy.length?'Brak komisów z tym statusem.':'Żaden komis jeszcze się nie zarejestrował.';list.append(p);return;}
+  rows.forEach(k=>{
+    const card=document.createElement('div');card.className='kcard'+(viewKomis?.id===k.id?' sel':'');
+    const h=document.createElement('h4');h.textContent=k.nazwa+' ';const tag=document.createElement('span');tag.className='tag '+k.status;tag.textContent=STATUS[k.status]||k.status;h.append(tag);
+    const kv=document.createElement('div');kv.className='kv';
+    const add=(a,v)=>{const x=document.createElement('div');x.textContent=a;const y=document.createElement('div');if(v instanceof Node)y.append(v);else y.textContent=v??'—';kv.append(x,y);};
+    add('E-mail konta',k.email||'—');add('Adres',k.adres);add('Miasto',k.miasto||'—');add('Telefon',k.telefon||'—');if(k.nip)add('NIP',k.nip);
+    const links=document.createDocumentFragment();[k.link,...(k.dodatkowe_linki||[])].forEach((u,i)=>{if(i)links.append(document.createElement('br'));const a=document.createElement('a');a.href=u;a.textContent=u;a.target='_blank';a.rel='noopener nofollow';links.append(a);});
+    add('Źródła ogłoszeń',links);
+    add('Zgody',k.zgoda?'udzielone '+fmtDate(k.zgoda_at):'wycofane');
+    add('Zarejestrowany',fmtDate(k.created_at));add('Ostatnia aktualizacja',fmtDate(k.ostatnia_synchronizacja));
+    const lab1=document.createElement('label');lab1.textContent='Status';
+    const sel=document.createElement('select');Object.entries(STATUS).forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o);});sel.value=k.status;
+    const lab2=document.createElement('label');lab2.textContent='Wiadomość dla właściciela (widzi ją w swoim panelu)';
+    const note=document.createElement('textarea');note.maxLength=1000;note.value=k.uwagi_admin||'';
+    const r1=document.createElement('div');r1.className='row';
+    const btn=(txt,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.onclick=fn;r1.append(b);return b;};
+    btn('Zapisz status i wiadomość','yellow',async e=>{
+      if(sel.value==='aktywny'&&!k.zgoda){msg('Ten komis wycofał zgody: nie można go uruchomić.','err');return;}
+      e.target.disabled=true;
+      const {data,error}=await db.from('komisy').update({status:sel.value,uwagi_admin:note.value.trim()||null}).eq('id',k.id).select('id');
+      e.target.disabled=false;
+      if(error||!data?.length){msg('Nie udało się zapisać'+(error?': '+error.message:'.'),'err');return;}
+      msg('Zapisano: '+k.nazwa+' – '+(STATUS[sel.value]||sel.value)+'.','ok');await loadAdmin();
+    });
+    btn('Edytuj dane','dark',()=>{
+      adminEditKomis=k;fillKomisForm(k);show('accountFields',false);show('consentsWrap',false);
+      el('komisTitle').textContent='Edytuj dane komisu: '+k.nazwa;el('btnKomis').textContent='Zapisz dane komisu';el('btnKomis').disabled=false;
+      show('btnCancelKomis',true);show('komisBox',true);el('komisBox').scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    btn(viewKomis?.id===k.id?'Ukryj ogłoszenia':'Ogłoszenia komisu','dark',async()=>{viewKomis=viewKomis?.id===k.id?null:k;editAd=null;show('editBox',false);renderAdmin();await loadAds();if(viewKomis)el('adsBox').scrollIntoView({behavior:'smooth',block:'start'});});
+    btn('Oznacz aktualizację','dark',async e=>{
+      e.target.disabled=true;const {error}=await db.rpc('wroomer_komis_zsynchronizowano',{p_komis:k.id});e.target.disabled=false;
+      if(error){msg('Nie udało się: '+error.message,'err');return;}msg('Zapisano datę aktualizacji ogłoszeń.','ok');await loadAdmin();
+    });
+    btn('Usuń komis','danger',async e=>{
+      if(!confirm('Usunąć komis „'+k.nazwa+'” z listy? Konto właściciela i jego ogłoszenia zostaną. Tego nie da się cofnąć.'))return;
+      e.target.disabled=true;const {data,error}=await db.from('komisy').delete().eq('id',k.id).select('id');e.target.disabled=false;
+      if(error||!data?.length){msg('Nie udało się usunąć'+(error?': '+error.message:'.'),'err');return;}
+      if(viewKomis?.id===k.id){viewKomis=null;await loadAds();}
+      msg('Usunięto komis '+k.nazwa+'.','ok');await loadAdmin();
+    });
+    const lab3=document.createElement('label');lab3.textContent='Przypisz ogłoszenia do konta komisu (linki /auto/… albo ID, każde w nowej linii). Komis musi mieć status „Aktywny”.';
+    const refs=document.createElement('textarea');refs.placeholder='https://www.wroomer.pl/auto/...';
+    const r2=document.createElement('div');r2.className='row';
+    const ab=document.createElement('button');ab.type='button';ab.className='dark';ab.textContent='Przypisz ogłoszenia';r2.append(ab);
+    ab.onclick=async()=>{
+      const {ids,slugs}=parseListingRefs(refs.value);
+      if(!ids.length&&!slugs.length){msg('Wklej linki albo ID ogłoszeń.','err');return;}
+      ab.disabled=true;
+      try{
+        if(slugs.length){const {data,error}=await db.from('ogloszenia').select('id,slug').in('slug',slugs);if(error)throw error;(data||[]).forEach(r=>ids.push(r.id));const found=new Set((data||[]).map(r=>r.slug));const miss=slugs.filter(s=>!found.has(s));if(miss.length)msg('Nie znaleziono: '+miss.join(', '),'err');}
+        const uniq=[...new Set(ids)];if(!uniq.length)throw new Error('Brak ogłoszeń do przypisania.');
+        const {data,error}=await db.rpc('wroomer_komis_przypisz',{p_komis:k.id,p_ids:uniq});if(error)throw error;
+        refs.value='';msg('Przypisano ogłoszeń: '+data+' do komisu '+k.nazwa+'.','ok');await loadAdmin();if(viewKomis?.id===k.id)await loadAds();
+      }catch(err){msg('Nie udało się przypisać: '+(err.message||err),'err');}
+      finally{ab.disabled=false;}
+    };
+    card.append(h,kv,lab1,sel,lab2,note,r1,lab3,refs,r2);list.append(card);
+  });
+}
 
 (async()=>{await checkTable();await refresh();})();
 </script>
