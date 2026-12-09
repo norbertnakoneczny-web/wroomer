@@ -121,8 +121,14 @@ export function toRow(ad,komis,cfg){
 // Pola porównywane przy aktualizacji (bez wyświetleń, daty dodania, blokad).
 export const SYNC_FIELDS=['title','marka','brand','model','price','cena','location','lokalizacja','miasto','description','opis','images','zdjecia','image_url',
   'user_id','owner_email','phone','telefon','year','rocznik','mileage','przebieg','fuel','paliwo','gear','skrzynia','body','color','capacity','power','lat','lng','latitude','longitude','status'];
+// Liczba i ten sam zapis tekstem (np. lat 50.0971 i "50.0971" w kolumnie tekstowej) to brak zmiany.
+const norm=v=>{
+  if(v==null||v==='')return 'null';
+  if((typeof v==='number'||typeof v==='string')&&/^-?\d+(\.\d+)?$/.test(String(v).trim()))return 'n:'+Number(v);
+  return JSON.stringify(v);
+};
 export function changedFields(row,existing){
   const out={};
-  for(const k of SYNC_FIELDS){if(JSON.stringify(row[k]??null)!==JSON.stringify(existing[k]??null))out[k]=row[k];}
+  for(const k of SYNC_FIELDS){if(norm(row[k])!==norm(existing[k]))out[k]=row[k];}
   return out;
 }
