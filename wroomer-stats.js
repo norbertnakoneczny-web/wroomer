@@ -3,6 +3,7 @@
    Bez ciasteczek, bez identyfikatorów i bez adresu IP. */
 (function(){
   try{
+    if(localStorage.getItem('wroomer_exclude_own_visits')==='1')return;
     if(navigator.webdriver||/bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(navigator.userAgent))return;
     var p=location.pathname||'/';
     if(/^\/(panel-admin|admin|diagnostyka|index-13)\.html$/.test(p))return;
