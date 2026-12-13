@@ -86,6 +86,14 @@ function wroomerCurrentWeek(now=new Date()){
  });
 }
 let weeklyViewsLoading=false;
+let weeklyViewsDate=null;
+function refreshWeeklyViewsAfterDateChange(){
+ if(document.visibilityState!=='visible'||weeklyViewsDate===null)return;
+ if(weeklyViewsDate!==wroomerWarsawDateKey(new Date()))void loadWeeklyViews();
+}
+document.addEventListener('visibilitychange',refreshWeeklyViewsAfterDateChange);
+window.addEventListener('pageshow',refreshWeeklyViewsAfterDateChange);
+window.setInterval(refreshWeeklyViewsAfterDateChange,30000);
 async function loadWeeklyViews(){
  if(weeklyViewsLoading)return;
  const info=el('weeklyViewsInfo'),box=el('weeklyViewsDays'),total=el('weeklyViewsTotal'),button=el('weeklyViewsReload');
@@ -94,6 +102,7 @@ async function loadWeeklyViews(){
  info.textContent='Pobieram sumy odsłon dla bieżącego tygodnia…';box.replaceChildren();total.textContent='—';
  try{
   const now=new Date(),week=wroomerCurrentWeek(now);
+  weeklyViewsDate=wroomerWarsawDateKey(now);
   const counts=await Promise.all(week.map(async day=>{
    if(day.future)return null;
    const result=await db.from('ogloszenie_wyswietlenia').select('id',{count:'exact',head:true}).gte('viewed_at',day.start).lt('viewed_at',day.today?now.toISOString():day.end);
@@ -109,7 +118,7 @@ async function loadWeeklyViews(){
    box.append(card);
   }
   total.textContent=counts.reduce((sum,n)=>sum+(n??0),0).toLocaleString('pl-PL');
-  info.textContent=week[0].key.slice(8,10)+'.'+week[0].key.slice(5,7)+'–'+week[6].key.slice(8,10)+'.'+week[6].key.slice(5,7)+'.'+week[6].key.slice(0,4)+' · aktualizacja '+new Intl.DateTimeFormat('pl-PL',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit'}).format(now);
+  info.textContent=week[0].key.slice(8,10)+'.'+week[0].key.slice(5,7)+'–'+week[6].key.slice(8,10)+'.'+week[6].key.slice(5,7)+'.'+week[6].key.slice(0,4)+' · aktualizacja '+new Intl.DateTimeFormat('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'}).format(now);
  }catch(error){box.replaceChildren();total.textContent='—';info.textContent='Nie udało się pobrać podsumowania tygodnia. Spróbuj odświeżyć.';console.warn('Podsumowanie tygodnia:',error.message);}
  finally{weeklyViewsLoading=false;if(button)button.disabled=false;}
 }
