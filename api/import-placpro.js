@@ -14,6 +14,39 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Bezpiecznik: jeśli w pliku nagle jest dużo mniej aut niż na stronie, nie zdejmujemy ogłoszeń.
 const MIN_SHARE=0.5;
 
+// Ponawiamy wyłącznie odczyty. Po utracie odpowiedzi zapis mógł już się wykonać.
+const RETRY_HTTP=new Set([408,429,500,502,503,504]);
+const RETRY_NET=new Set(['ECONNRESET','ECONNREFUSED','ETIMEDOUT','EAI_AGAIN','ENETUNREACH','EHOSTUNREACH','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET']);
+function errorCode(error){
+  if(error?.name==='TimeoutError'||error?.name==='AbortError')return 'TIMEOUT';
+  const code=error?.cause?.code??error?.code;
+  return typeof code==='string'&&/^[A-Z_0-9]{2,45}$/.test(code)?code:'BŁĄD_SIECI';
+}
+function feedHost(url){
+  try{return new URL(url).hostname;}catch{return '(nieprawidłowy adres)';}
+}
+async function request(url,options,stage,{read=false,timeout=10000}={}){
+  const max=read?3:1;
+  for(let attempt=1;attempt<=max;attempt++){
+    let response,body,retry=false,error;
+    try{
+      response=await fetch(url,{...options,signal:AbortSignal.timeout(timeout)});
+      body=await response.text();
+    }catch(cause){
+      const code=errorCode(cause);
+      retry=code==='TIMEOUT'||RETRY_NET.has(code)||code==='BŁĄD_SIECI';
+      error=new Error(stage+': '+code+' (próba '+attempt+'/'+max+')');
+    }
+    if(!error&&response.ok)return body;
+    if(!error){
+      retry=RETRY_HTTP.has(response.status);
+      error=new Error(stage+': HTTP '+response.status+' (próba '+attempt+'/'+max+')');
+    }
+    if(!read||!retry||attempt===max)throw error;
+    await new Promise(resolve=>setTimeout(resolve,attempt*400));
+  }
+}
+
 async function authorized(req){
   const token=(req.headers.authorization||'').match(/^Bearer (.+)$/i)?.[1];
   if(!token)return false;
@@ -25,20 +58,19 @@ async function authorized(req){
 function db(key){
   const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
   return async(path,opt={})=>{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opt,headers:{...headers,...(opt.headers||{})}});
-    const text=await r.text();
-    if(!r.ok)throw new Error('Supabase '+r.status+': '+text.slice(0,300));
+    const method=opt.method||'GET';
+    const stage=method==='GET'?'Supabase: odczyt ogłoszeń':method==='POST'?'Supabase: dodawanie ogłoszeń':'Supabase: aktualizacja ogłoszeń';
+    const text=await request(SUPABASE_URL+'/rest/v1/'+path,{...opt,headers:{...headers,...(opt.headers||{})}},stage,{read:method==='GET'});
     return text?JSON.parse(text):null;
   };
 }
 
 async function importFeed(cfg,q,dry){
-  const report={url:cfg.url.replace(/[0-9a-f]{16,}/gi,'…'),dodane:0,zaktualizowane:0,bez_zmian:0,zdjete:0,przywrocone:0,uwagi:[]};
+  const report={url:feedHost(cfg?.url),dodane:0,zaktualizowane:0,bez_zmian:0,zdjete:0,przywrocone:0,uwagi:[]};
   if(!/^https:\/\//i.test(cfg.url||''))throw new Error('Nieprawidłowy adres pliku');
   if(!UUID.test(cfg.user_id||''))throw new Error('Brak poprawnego user_id dla pliku');
-  const res=await fetch(cfg.url,{headers:{'User-Agent':'WROOMER.PL import'},signal:AbortSignal.timeout(20000)});
-  if(!res.ok)throw new Error('Plik niedostępny (HTTP '+res.status+')');
-  const {komis,ads}=parseFeed(await res.text());
+  const xml=await request(cfg.url,{headers:{'User-Agent':'WROOMER.PL import'}},'PlacPro: pobieranie XML',{read:true,timeout:6500});
+  const {komis,ads}=parseFeed(xml);
   report.komis=komis.nazwa;report.w_pliku=ads.length;
   const valid=ads.filter(a=>{
     const ok=a.id&&a.marka&&a.model&&a.cena>0&&a.zdjecia.length&&(!a.kategoria||a.kategoria==='osobowe');
@@ -90,7 +122,7 @@ export default async function handler(req,res){
     const wyniki=[];
     for(const cfg of feeds){
       try{wyniki.push(await importFeed(cfg,q,dry));}
-      catch(e){wyniki.push({url:String(cfg?.url||'').replace(/[0-9a-f]{16,}/gi,'…'),blad:e.message});}
+      catch(e){wyniki.push({url:feedHost(cfg?.url),blad:e.message});}
     }
     return res.status(200).json({tryb:dry?'podglad':'import',czas:new Date().toISOString(),wyniki});
   }catch(e){
