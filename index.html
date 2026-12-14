@@ -410,7 +410,8 @@ body{background:radial-gradient(ellipse at 80% 0%,#24200c 0%,#090a0b 38%,#080808
   #galleryModal .modal-box.no-photos{grid-template-columns:1fr!important;grid-template-rows:auto auto minmax(0,1fr)!important;max-width:860px!important;height:auto!important}
   #galleryModal .modal-box.no-photos #galleryInfo{grid-column:1!important;grid-row:3!important;border-left:0!important}
 }
-</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};try{if(localStorage.getItem('wroomer_exclude_own_visits')==='1')window.va('beforeSend',function(){return null})}catch(e){}</script><script defer src="/_vercel/insights/script.js"></script><script defer src="/wroomer-stats.js"></script></head>
+</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};try{if(localStorage.getItem('wroomer_exclude_own_visits')==='1')window.va('beforeSend',function(){return null})}catch(e){}</script><script defer src="/_vercel/insights/script.js"></script><script defer src="/wroomer-stats.js"></script><style>#grid .card[aria-busy="true"]{cursor:progress}#grid .card[aria-busy="true"] .card-title::after{content:" · Otwieram…";color:#facc15;font-size:.85em}</style>
+</head>
 <body>
 <div class="header"><div class="logo">WROOMER<span>.PL</span> </div><div style="display:flex;gap:6px;align-items:center"><a class="btn btn-dark" id="linkKomis" href="/komis.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Dla komisów</a><button class="btn btn-dark" id="btnLogin">Zaloguj</button><button class="btn btn-dark" id="btnLogout" style="display:none">Wyloguj</button><button class="btn btn-yellow" id="btnAdd">+ Dodaj</button></div></div>
 <div class="wroomer-search"><span aria-hidden="true">⌕</span><input id="wroomerQuickSearch" type="search" placeholder="Szukaj marki, modelu lub samochodu..." aria-label="Szukaj samochodu"><button type="button" onclick="wroomerRunSearch()">Szukaj aut</button></div>
@@ -992,11 +993,30 @@ const WROOMER_CATALOG_TTL=15000;
 let wroomerCatalog={};
 function wroomerInvalidateCatalog(){wroomerCatalog={};}
 function wroomerReadCatalog(){
+  const key=currentUser?.id??'';
+  if(wroomerCatalog.key!==key)wroomerCatalog={key};
   const slot=wroomerCatalog;
   if(slot.rows&&Date.now()<slot.until)return Promise.resolve(slot.rows);
   if(slot.pending)return slot.pending;
   // The filters work on the same public inventory; share one in-flight request.
   slot.pending=(async()=>{
+    const collected=!key?await wroomerReadPreview():null;
+    const rows=collected??await wroomerReadFullCatalog();
+    slot.rows=rows;
+    slot.until=Date.now()+WROOMER_CATALOG_TTL;
+    return rows;
+  })().finally(()=>{slot.pending=null;});
+  return slot.pending;
+}
+async function wroomerReadPreview(){
+  try{
+    const r=await fetch('/api/catalog-preview',{signal:AbortSignal.timeout(7000)});
+    if(!r.ok)return null;
+    const result=await r.json();
+    return Array.isArray(result.listings)?result.listings.map(ad=>({...ad,catalogPreview:true})):null;
+  }catch{return null;}
+}
+async function wroomerReadFullCatalog(){
     const collected=[];
     for(let offset=0;offset<10000;offset+=500){
       let result=await supabaseClient.from('ogloszenia').select('*').eq('is_banned',false).eq('status','active').order('bumped_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+499);
@@ -1009,15 +1029,30 @@ function wroomerReadCatalog(){
       collected.push(...page);
       if(page.length<500)break;
     }
-    slot.rows=collected;
-    slot.until=Date.now()+WROOMER_CATALOG_TTL;
     return collected;
-  })().finally(()=>{slot.pending=null;});
-  return slot.pending;
 }
 async function wroomerReloadCatalog(){
   wroomerInvalidateCatalog();
   return loadAds();
+}
+let wroomerGalleryRequest=0;
+async function wroomerOpenCatalogAd(ad,card){
+  if(card?.getAttribute('aria-busy')==='true')return;
+  const requestId=++wroomerGalleryRequest;
+  if(!ad?.catalogPreview){openGallery(ad);return;}
+  const launchUrl=location.href;
+  card?.setAttribute('aria-busy','true');
+  try{
+    const {data,error}=await supabaseClient.from('ogloszenia').select('*').eq('id',ad.id)
+      .eq('is_banned',false).eq('status','active').maybeSingle();
+    if(requestId!==wroomerGalleryRequest||location.href!==launchUrl)return;
+    if(error)throw error;
+    if(!data){alert('To ogłoszenie nie jest już dostępne.');wroomerReloadCatalog();return;}
+    openGallery(data);
+  }catch(error){
+    if(requestId===wroomerGalleryRequest&&location.href===launchUrl)
+      alert('Nie udało się otworzyć ogłoszenia. Spróbuj ponownie.');
+  }finally{card?.removeAttribute('aria-busy');}
 }
 let wroomerLatestRequest=0;
 async function loadAds(){
@@ -1042,7 +1077,7 @@ async function loadAds(){
     if(sharedId&&window.wroomerOpenedSharedId!==sharedId){
       window.wroomerOpenedSharedId=sharedId;
       const sharedAd=allAds.find(a=>String(a.id)===sharedId);
-      if(sharedAd)openGallery(sharedAd);
+      if(sharedAd)wroomerOpenCatalogAd(sharedAd);
       else supabaseClient.from('ogloszenia').select('*').eq('id',sharedId).eq('is_banned',false).eq('status','active').maybeSingle().then(({data})=>{if(data&&new URLSearchParams(location.search).get('ogloszenie')===sharedId)openGallery(data);}).catch(()=>{});
     }
     let filtered=allAds.filter(ad=>{
@@ -1101,14 +1136,15 @@ async function loadAds(){
     }
     const photoLists=filtered.map(ad=>WroomerPhotos.listingPhotos(ad));
     grid.innerHTML=filtered.map((o,index)=>{
-      const count=photoLists[index].length;
+      const count=Number.isInteger(o.photoCount)?o.photoCount:photoLists[index].length;
+      const hasCover=photoLists[index].length>0;
       const safeId=String(o.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
       const safeListingText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const city=wroomerOutsideSilesia(o)?wroomerListingCity(o):'';
       const listingSlug=typeof o.slug==='string' && /^[a-zA-Z0-9_-]{1,150}$/.test(o.slug)?o.slug:(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(o.id||''))?String(o.id):null);
-      const listingLink=listingSlug?`<a href="/?ogloszenie=${encodeURIComponent(String(o.id))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;text-decoration-color:#facc15;text-underline-offset:3px" aria-label="Zobacz ogłoszenie: ${safeListingText(o.title||'Samochód')}">${safeListingText(o.title||'Samochód')}</a>`:safeListingText(o.title||'');
-      const cover=count?`<img data-listing-photo="${index}" loading="lazy" decoding="async" width="480" height="320" alt=""><div class="card-img-count" data-photo-count>📷 ${count}</div>`:'';
-      return `<div class="card" onclick="openGallery(allAds.find(a=>String(a.id)==='${safeId}'))"><div class="card-img-wrap" data-photo-frame>${cover}<div class="photo-empty" data-photo-empty ${count?'hidden':''}>Brak zdjęć</div>${city?`<span class="card-city-badge">${safeListingText(city)}</span>`:''}${o.accepts_trade===true?'<span class="trade-badge">Zamiana</span>':''}</div><div class="card-body"><div class="card-title">${listingLink}</div><div class="card-price">${validPrice(o)!==null?safeListingText(validPrice(o).toLocaleString('pl-PL'))+' PLN':'Cena do uzgodnienia'}</div><div class="card-location">${safeListingText(o.location||o.lokalizacja||o.miasto||'')} • ${safeListingText(o.year||o.rocznik||'')}</div></div></div>`;
+      const listingLink=listingSlug?`<a href="/?ogloszenie=${encodeURIComponent(String(o.id))}" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.button===0){event.preventDefault();wroomerOpenCatalogAd(allAds.find(a=>String(a.id)==='${safeId}'),this.closest('.card'))}event.stopPropagation()" style="color:inherit;text-decoration:underline;text-decoration-color:#facc15;text-underline-offset:3px" aria-label="Zobacz ogłoszenie: ${safeListingText(o.title||'Samochód')}">${safeListingText(o.title||'Samochód')}</a>`:safeListingText(o.title||'');
+      const cover=hasCover?`<img data-listing-photo="${index}" loading="lazy" decoding="async" width="480" height="320" alt=""><div class="card-img-count" data-photo-count>📷 ${count}</div>`:'';
+      return `<div class="card" onclick="wroomerOpenCatalogAd(allAds.find(a=>String(a.id)==='${safeId}'),this)"><div class="card-img-wrap" data-photo-frame>${cover}<div class="photo-empty" data-photo-empty ${hasCover?'hidden':''}>Brak zdjęć</div>${city?`<span class="card-city-badge">${safeListingText(city)}</span>`:''}${o.accepts_trade===true?'<span class="trade-badge">Zamiana</span>':''}</div><div class="card-body"><div class="card-title">${listingLink}</div><div class="card-price">${validPrice(o)!==null?safeListingText(validPrice(o).toLocaleString('pl-PL'))+' PLN':'Cena do uzgodnienia'}</div><div class="card-location">${safeListingText(o.location||o.lokalizacja||o.miasto||'')} • ${safeListingText(o.year||o.rocznik||'')}</div></div></div>`;
     }).join('');
     grid.querySelectorAll('img[data-listing-photo]').forEach(image=>{
       const photos=photoLists[Number(image.dataset.listingPhoto)];
