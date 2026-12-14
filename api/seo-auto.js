@@ -26,6 +26,16 @@ function cleanPublicDescription(value){
  return String(value??'').replace(/\n?\[\[WROOMER_EQ:[^\]\r\n]*\]\]/gi,'').replace(/\[WROOMER_EQ:[^\]\r\n]*\]/gi,'').replace(/\[(?=[^\]\r\n]*\bPrzebieg\s*:)(?=[^\]\r\n]*\bPaliwo\s*:)[^\]\r\n]*\]/gi,'').replace(/\n[ \t]*\n[ \t]*\n/g,'\n\n').trim();
 }
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE='https://www.wroomer.pl';
+const cityPages=new Map([["katowice","Katowice"],["rybnik","Rybnik"],["rydultowy","Rydułtowy"],["jastrzebie-zdroj","Jastrzębie-Zdrój"],["wodzislaw-slaski","Wodzisław Śląski"],["raciborz","Racibórz"],["zory","Żory"],["gliwice","Gliwice"],["zabrze","Zabrze"],["bytom","Bytom"],["chorzow","Chorzów"],["tychy","Tychy"],["bielsko-biala","Bielsko-Biała"],["czestochowa","Częstochowa"],["sosnowiec","Sosnowiec"],["dabrowa-gornicza","Dąbrowa Górnicza"],["myslowice","Mysłowice"],["ruda-slaska","Ruda Śląska"],["pszczyna","Pszczyna"],["cieszyn","Cieszyn"],["ustron","Ustroń"],["zywiec","Żywiec"],["tarnowskie-gory","Tarnowskie Góry"],["mikolow","Mikołów"],["piekary-slaskie","Piekary Śląskie"]]);
+const slugSafe=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,150}$/.test(value);
+function cityPage(car){
+  const city=String(car.miasto||car.location||car.lokalizacja||'').split(/[,(]/,1)[0].trim();
+  const key=city.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ł/g,'l')
+    .replace(/[–—]/g,'-').replace(/\s+/g,'-');
+  const label=cityPages.get(key);
+  return label?{label,href:'/miasta/'+key+'.html'}:null;
+}
 export default async function handler(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).end();}
   const slug=String(Array.isArray(req.query.slug)?req.query.slug[0]:(req.query.slug||'')).trim();
@@ -38,7 +48,8 @@ export default async function handler(req,res){
     const rows=await response.json(), car=Array.isArray(rows)?rows[0]:null;
     if(!car){res.setHeader('X-Robots-Tag','noindex, nofollow');res.status(404).send('Nie znaleziono ogłoszenia');return;}
     const title=String(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
-    const url='https://www.wroomer.pl/auto/'+encodeURIComponent(slug);
+    const url=BASE+'/auto/'+encodeURIComponent(slugSafe(car.slug)?car.slug:slug);
+    const city=cityPage(car);
     const titleCity=String(car.location||car.lokalizacja||car.miasto||'').split(',')[0].trim();
     const titlePrice=Number(car.price??car.cena);
     const pageTitle=[title,[Number.isFinite(titlePrice)&&titlePrice>0?titlePrice.toLocaleString('pl-PL')+' zł':'',/^[\p{L} .-]{2,40}$/u.test(titleCity)?titleCity:''].filter(Boolean).join(', ')].filter(Boolean).join(' – ');
@@ -74,7 +85,10 @@ export default async function handler(req,res){
       (safePhone?'<a class="btn" href="tel:'+esc(phoneHref)+'">📞 ZADZWOŃ: '+esc(safePhone)+'</a>':messengerUrl?'':'<div class="meta">Numer telefonu niedostępny</div>')+
       (messengerUrl?'<a class="btn" href="'+esc(messengerUrl)+'" target="_blank" rel="noopener noreferrer">Napisz na Messengerze</a>':'')+
       '<div style="margin-top:20px"><a href="/" style="color:#888">← Wróć do listy</a></div></div>';
-    const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Ogłoszenia samochodowe',item:'https://www.wroomer.pl/'},{'@type':'ListItem',position:2,name:title,item:url}]};
+    const trail=[{name:'Ogłoszenia samochodowe',item:BASE+'/'},...(city?[{name:city.label,item:BASE+city.href}]:[]),{name:title,item:url}];
+    const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:trail.map((entry,i)=>({'@type':'ListItem',position:i+1,...entry}))};
+    // Outside #content so the link stays available after the interactive gallery loads.
+    const cityNav=city?'<nav aria-label="Ogłoszenia w mieście" style="padding:0 0 12px"><a href="'+esc(city.href)+'" style="color:#ffb75e">Zobacz inne auta: '+esc(city.label)+'</a></nav>':'';
     const jsonLd=JSON.stringify(schema).replace(/</g,'\\u003c');
     const breadcrumbLd=JSON.stringify(breadcrumb).replace(/</g,'\\u003c');
     const head='<link rel="canonical" href="'+esc(url)+'">'+
@@ -86,12 +100,12 @@ export default async function handler(req,res){
       '<script type="application/ld+json" id="listing-structured-data">'+jsonLd+'</script>'+
       '<script type="application/ld+json" id="listing-breadcrumbs">'+breadcrumbLd+'</script>';
     const html=template
-      .replace(/<title>[^<]*<\/title>/i,'<title>'+esc(pageTitle)+' | WROOMER.PL</title>')
-      .replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+esc(description)+'">')
-      .replace(/<meta property="og:title" content="[^"]*">/i,'<meta property="og:title" content="'+esc(title)+'">')
-      .replace(/<meta property="og:description" content="[^"]*">/i,'<meta property="og:description" content="'+esc(description)+'">')
-      .replace('</head>',head+'</head>')
-      .replace(placeholder,()=>'<div id="content" class="card">'+gallery+details+'</div>');
+      .replace(/<title>[^<]*<\/title>/i,()=>'<title>'+esc(pageTitle)+' | WROOMER.PL</title>')
+      .replace(/<meta name="description" content="[^"]*">/i,()=>'<meta name="description" content="'+esc(description)+'">')
+      .replace(/<meta property="og:title" content="[^"]*">/i,()=>'<meta property="og:title" content="'+esc(title)+'">')
+      .replace(/<meta property="og:description" content="[^"]*">/i,()=>'<meta property="og:description" content="'+esc(description)+'">')
+      .replace('</head>',()=>head+'</head>')
+      .replace(placeholder,()=>cityNav+'<div id="content" class="card">'+gallery+details+'</div>');
     res.status(200).send(html);
   }catch(e){res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','no-store');res.status(502).send('Błąd odczytu ogłoszenia');}
 }
