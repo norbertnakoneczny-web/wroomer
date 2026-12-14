@@ -75,7 +75,7 @@ export default async function handler(req,res){
       const img='<img src="'+esc(url)+'" '+attrs+' onerror="WroomerPhotos.retry(this)">';
       return mobile?'<picture><source media="(max-width: 767px)" srcset="'+esc(mobile)+'">'+img+'</picture>':img;
     };
-    const cover=pictures.length?responsivePhoto(pictures[0],'id="mainImg" alt="'+esc(title)+'" loading="eager"')+
+    const cover=pictures.length?responsivePhoto(pictures[0],'id="mainImg" alt="'+esc(title)+'" loading="eager" fetchpriority="high"')+
       '<span class="counter" id="mainCounter" data-photo-count>1 / '+pictures.length+'</span>':'';
     const gallery='<div class="gallery-main'+(pictures.length?'':' no-photos')+'" id="galleryMain" data-photo-frame>'+
       cover+'<div class="photo-empty" data-photo-empty'+(pictures.length?' hidden':'')+'>Brak zdjęć</div></div>'+

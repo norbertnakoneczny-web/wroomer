@@ -29,7 +29,7 @@ function card(car, eager) {
   const year = car.year || car.rocznik;
   const mobile = globalThis.WroomerPhotos.variants(image)[0];
   let photo = image ? '<img src="' + escapeHtml(image) + '" alt="" loading="' +
-    (eager ? 'eager' : 'lazy') + '" decoding="async" onerror="WroomerPhotos.retry(this)"' +
+    (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async" onerror="WroomerPhotos.retry(this)"' +
     (alternatives.length ? ' data-photo-alternatives="' + escapeHtml(JSON.stringify(alternatives)) + '"' : '') + '>' : '';
   if(mobile)photo='<picture><source media="(max-width: 767px)" srcset="'+escapeHtml(mobile)+'">'+photo+'</picture>';
   const placeholder = '<span class="listing-photo-empty" data-photo-empty'+(image?' hidden':'')+'>Brak zdjęć</span>';
