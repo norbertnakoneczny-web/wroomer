@@ -15,7 +15,8 @@
 <meta name="theme-color" content="#080808">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"WROOMER.PL","url":"https://www.wroomer.pl/","inLanguage":"pl-PL","description":"Śląska giełda samochodowa. Darmowe ogłoszenia aut z województwa śląskiego."}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"WROOMER.PL","url":"https://www.wroomer.pl/"}</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://bdpydgsfowtuvjnkyeeg.supabase.co" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.4/dist/umd/supabase.min.js">
 <style>
 *{margin:0;padding:0;box-sizing:border-box} body{font-family:Inter,Arial,sans-serif;background:#080808;color:#fff}
 .header{height:54px;background:#000;border-bottom:2px solid #facc15;display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:sticky;top:0;z-index:9999}
@@ -515,6 +516,7 @@ body{background:radial-gradient(ellipse at 80% 0%,#24200c 0%,#090a0b 38%,#080808
 <div class="wroomer-section-title">03 · Wyposażenie i opcje</div><div class="wroomer-eq-note">Zaznacz wyłącznie wyposażenie, które faktycznie posiada samochód. Wybrane opcje pokażą się kupującym w szczegółach ogłoszenia.</div><div id="wroomerEquipmentEditor" class="wroomer-eq-editor"></div><div class="wroomer-section-title">04 · Zdjęcia samochodu</div><div class="wroomer-photo-note">Dodaj maksymalnie 30 zdjęć. Automatycznie zmniejszamy ich rozmiar i zapisujemy w lekkim formacie WebP (lub JPEG, jeśli przeglądarka nie obsługuje WebP). Pierwsze zdjęcie będzie główne.</div><button type="button" class="file-label" id="fileLabelText">📷 Dodaj zdjęcia · maks. 30</button><input type="file" id="aFiles" multiple accept="image/*" hidden><div id="photoStatus" class="wroomer-photo-status" aria-live="polite">0 z 30 nowych zdjęć</div><div id="preview"></div><div class="wroomer-photo-note">🔒 Przed publikacją zasłoń tablice rejestracyjne i twarze. Kliknij „Zasłoń tablicę” pod miniaturą, zaznacz obszar i zapisz. Zakrycie jest trwałe — oryginał nie zostanie wysłany.</div>
 <div class="wroomer-legal"><label><input type="checkbox" id="adTerms"><span>Akceptuję <a href="/regulamin.html" target="_blank" rel="noopener">Regulamin</a>. Oświadczam, że odpowiadam za prawdziwość i legalność ogłoszenia, mam prawo oferować pojazd, dysponuję prawami do zdjęć i podstawą prawną do ujawnienia danych lub wizerunków innych osób, jeżeli takie zamieszczam. <b>(wymagane)</b></span></label><label><input type="checkbox" id="adContact"><span>Rozumiem, że numer telefonu podany w ogłoszeniu będzie publicznie widoczny i dostępny dla odwiedzających serwis. <b>(wymagane, jeśli podano numer)</b></span></label><label><input type="checkbox" id="adPhoto"><span>Potwierdzam, że zdjęcia i treści są publikowane przeze mnie zgodnie z prawem i z wymaganymi zgodami lub inną podstawą prawną; sprawdziłem/am zdjęcia pod kątem danych osób trzecich; jeśli publikacja danych lub wizerunków wymaga podstawy prawnej, posiadam taką podstawę lub zakryłem/am te elementy. <b>(wymagane)</b></span></label><p>Przetwarzanie danych potrzebnych do publikacji ogłoszenia opisuje <a href="/polityka-prywatnosci.html" target="_blank" rel="noopener">Polityka prywatności</a>. Zgłoszenia naruszeń, zastrzeżenia i żądania dotyczące danych lub zdjęć: <a href="mailto:rodo@wroomer.pl">rodo@wroomer.pl</a>. WROOMER.PL nie jest stroną transakcji ani gwarantem treści ogłoszeń; odpowiedzialność Operatora określają przepisy prawa i Regulamin. Nie jest to zgoda marketingowa. Zgłoszenia rozpatrujemy indywidualnie. Dokładnych współrzędnych GPS nie zapisujemy w nowych ogłoszeniach. Podawaj tylko miasto; lokalizacja GPS służy wyłącznie do pomocniczego ustalenia miejsca podczas tworzenia ogłoszenia.</p></div><div class="row" style="padding:12px"><div id="saveFeedback" aria-live="assertive" style="display:none;width:100%;color:#fff"></div><button class="btn btn-yellow" style="flex:1;padding:12px;font-weight:900" id="btnSave">Zatwierdź z GPS</button><button class="btn btn-dark" style="flex:1" onclick="closeModals()">Anuluj</button></div>
 </div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.4/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL='https://bdpydgsfowtuvjnkyeeg.supabase.co';
 const SUPABASE_ANON='sb_publishable_S1qH_mBZaX7-bzmfJ0IVGA_6hxGbJWd';
@@ -556,7 +558,7 @@ async function checkUser(){try{const s=await supabaseClient.auth.getSession(); c
 function updateAuthUI(){const bl=document.getElementById('btnLogin'), bo=document.getElementById('btnLogout'); if(currentUser){bl.style.display='none';bo.style.display='inline-block';}else{bl.style.display='inline-block';bo.style.display='none';}}
 function openLoginModal(){const modal=document.getElementById('loginModal');if(!modal)return;modal.style.display='flex';modal.classList.add('open');document.getElementById('loginError').textContent='';}
 document.getElementById('btnLogin').onclick=openLoginModal;
-document.getElementById('btnLogout').onclick=async()=>{await supabaseClient.auth.signOut(); currentUser=null; updateAuthUI(); loadAds();};
+document.getElementById('btnLogout').onclick=async()=>{await supabaseClient.auth.signOut(); currentUser=null; updateAuthUI(); wroomerReloadCatalog();};
 let wroomerAddFromBlog=new URLSearchParams(location.search).get('dodaj')==='1';
 document.getElementById('btnAdd').onclick=()=>{ if(!currentUser){ openLoginModal(); return; } wroomerAddFromBlog=false; openAddModal(); };
 function closeModals(){const loginM=document.getElementById('loginModal');const addM=document.getElementById('addModal');if(loginM){ loginM.classList.remove('open'); loginM.style.display=''; }if(addM){ addM.classList.remove('open'); addM.style.display=''; }closeGallery();}
@@ -691,11 +693,12 @@ async function saveNewPassword(){
 }
 supabaseClient.auth.onAuthStateChange((event)=>{
  if(event==='PASSWORD_RECOVERY')openPasswordResetModal();
+ if(event==='SIGNED_OUT')wroomerInvalidateCatalog();
 });
 if(new URLSearchParams(window.location.hash.slice(1)).get('type')==='recovery'){
  // Supabase odczyta token z adresu i wyemituje PASSWORD_RECOVERY.
 }
-async function doLogin(){const e=document.getElementById('loginEmail').value.trim(); const p=document.getElementById('loginPass').value; if(!e||!p){showError('loginError','Podaj email i hasło');return;} try{const r=await supabaseClient.auth.signInWithPassword({email:e,password:p}); if(r.error) throw r.error; currentUser=r.data.user; updateAuthUI(); closeModals(); loadAds(); if(wroomerAddFromBlog)document.getElementById('btnAdd').click();}catch(err){showError('loginError', err.message);}}
+async function doLogin(){const e=document.getElementById('loginEmail').value.trim(); const p=document.getElementById('loginPass').value; if(!e||!p){showError('loginError','Podaj email i hasło');return;} try{const r=await supabaseClient.auth.signInWithPassword({email:e,password:p}); if(r.error) throw r.error; currentUser=r.data.user; updateAuthUI(); closeModals(); wroomerReloadCatalog(); if(wroomerAddFromBlog)document.getElementById('btnAdd').click();}catch(err){showError('loginError', err.message);}}
 async function doSignup(){const e=document.getElementById('loginEmail').value.trim(); const p=document.getElementById('loginPass').value; if(!e||p.length<6){showError('loginError','Email i hasło min 6');return;} if(!document.getElementById('registerTerms').checked){showError('loginError','Aby założyć konto, zaakceptuj regulamin.');return;} try{const r=await supabaseClient.auth.signUp({email:e,password:p}); if(r.error) throw r.error; showSuccess('loginError','Konto założone!');}catch(err){showError('loginError', err.message);}}
 const WROOMER_MAX_PHOTOS=30;
 let wroomerPreviewUrls=[];
@@ -783,7 +786,7 @@ document.getElementById('btnSave').onclick=async()=>{const saveButton=document.g
  wroomerPhotoMessage('Optymalizacja i wysyłanie zdjęcia '+(i+1)+' z '+selectedFiles.length+'...');
  imageUrls.push(await WroomerPhotos.upload(supabaseClient.storage.from('ogloszenia'),currentUser.id,entry.file,i,newPhotoPaths));
  }
- btn.textContent='Zapisywanie ogłoszenia...'; const engineCapacity=engineCapacityBeforeUpload; const gpsLat=document.getElementById('aLat').value.trim(),gpsLng=document.getElementById('aLng').value.trim(); const extra=`Przebieg: ${document.getElementById('aMileage').value||'-'} km | Paliwo: ${document.getElementById('aFuel').value||'-'} | Pojemność: ${engineCapacity||'-'}${gpsLat&&gpsLng&&Number.isFinite(Number(gpsLat))&&Number.isFinite(Number(gpsLng))?' | Lat: '+gpsLat+' | Lng: '+gpsLng:''}`; const sellerDesc=String(document.getElementById('aDesc').value||'').replace(/\s*\[Przebieg\s*:[^\]\r\n|]*\|\s*Paliwo\s*:[^\]\r\n]*\]\s*$/i,'').trim(); const fullDesc=sellerDesc + "\n\n["+extra+"]"; const eqDescription=sellerDesc+wroomerEqEncode()+"\n\n["+extra+"]"; const payload={title, brand, model:modelVal, price, accepts_trade:document.getElementById('aAcceptsTrade').checked, year:parseInt(document.getElementById('aYear').value)||null, location:document.getElementById('aLocation').value, phone:document.getElementById('aPhone').value, description:eqDescription, image_url:imageUrls[0]||null, images:imageUrls, user_id:currentUser.id, status:'active'}; const wasNewListing=!editingId; let result; if(editingId){result=await supabaseClient.from('ogloszenia').update({...payload,zdjecia:imageUrls,image:null}).eq('id', editingId).eq('user_id',currentUser.id).select();} else {result=await supabaseClient.from('ogloszenia').insert([payload]).select();} if(result.error) throw result.error; if(!result.data?.length)throw new Error('Nie masz uprawnień do edycji tego ogłoszenia.'); listingSaved=true; if(!editingId){try{window.wroomerTrack?.('listing_published',{listing_id:String(result.data[0]?.id||'').slice(0,80)});}catch(trackError){console.warn('Analityka nie powiodła się:',trackError);}} editingId=null; selectedFiles=[]; closeModals(); try{await loadAds();}catch(refreshError){console.warn('Nie udało się odświeżyć listy po zapisie:',refreshError);} if(wasNewListing){try{window.wroomerShareAfterPublish?.(result.data[0]);}catch(shareError){console.warn('Panel udostępniania nie otworzył się:',shareError);}}}catch(e){if(!listingSaved&&newPhotoPaths.length){try{const cleanup=await supabaseClient.storage.from('ogloszenia').remove(newPhotoPaths);if(cleanup.error)console.warn('Nie udało się wyczyścić zdjęć po błędzie publikacji:',cleanup.error.message);}catch(cleanupError){console.warn('Czyszczenie zdjęć nie powiodło się:',cleanupError);}}showError('addError', (e.code==='42501'||/permission denied|row-level security|violates row-level/i.test(e.message||''))?WROOMER_BLOCKED_MESSAGE:e.message);}finally{btn.textContent=editingId?'Zapisz zmiany':'Zatwierdź z GPS'; btn.disabled=false;wroomerPhotoMessage();}};
+ btn.textContent='Zapisywanie ogłoszenia...'; const engineCapacity=engineCapacityBeforeUpload; const gpsLat=document.getElementById('aLat').value.trim(),gpsLng=document.getElementById('aLng').value.trim(); const extra=`Przebieg: ${document.getElementById('aMileage').value||'-'} km | Paliwo: ${document.getElementById('aFuel').value||'-'} | Pojemność: ${engineCapacity||'-'}${gpsLat&&gpsLng&&Number.isFinite(Number(gpsLat))&&Number.isFinite(Number(gpsLng))?' | Lat: '+gpsLat+' | Lng: '+gpsLng:''}`; const sellerDesc=String(document.getElementById('aDesc').value||'').replace(/\s*\[Przebieg\s*:[^\]\r\n|]*\|\s*Paliwo\s*:[^\]\r\n]*\]\s*$/i,'').trim(); const fullDesc=sellerDesc + "\n\n["+extra+"]"; const eqDescription=sellerDesc+wroomerEqEncode()+"\n\n["+extra+"]"; const payload={title, brand, model:modelVal, price, accepts_trade:document.getElementById('aAcceptsTrade').checked, year:parseInt(document.getElementById('aYear').value)||null, location:document.getElementById('aLocation').value, phone:document.getElementById('aPhone').value, description:eqDescription, image_url:imageUrls[0]||null, images:imageUrls, user_id:currentUser.id, status:'active'}; const wasNewListing=!editingId; let result; if(editingId){result=await supabaseClient.from('ogloszenia').update({...payload,zdjecia:imageUrls,image:null}).eq('id', editingId).eq('user_id',currentUser.id).select();} else {result=await supabaseClient.from('ogloszenia').insert([payload]).select();} if(result.error) throw result.error; if(!result.data?.length)throw new Error('Nie masz uprawnień do edycji tego ogłoszenia.'); listingSaved=true; if(!editingId){try{window.wroomerTrack?.('listing_published',{listing_id:String(result.data[0]?.id||'').slice(0,80)});}catch(trackError){console.warn('Analityka nie powiodła się:',trackError);}} editingId=null; selectedFiles=[]; closeModals(); try{await wroomerReloadCatalog();}catch(refreshError){console.warn('Nie udało się odświeżyć listy po zapisie:',refreshError);} if(wasNewListing){try{window.wroomerShareAfterPublish?.(result.data[0]);}catch(shareError){console.warn('Panel udostępniania nie otworzył się:',shareError);}}}catch(e){if(!listingSaved&&newPhotoPaths.length){try{const cleanup=await supabaseClient.storage.from('ogloszenia').remove(newPhotoPaths);if(cleanup.error)console.warn('Nie udało się wyczyścić zdjęć po błędzie publikacji:',cleanup.error.message);}catch(cleanupError){console.warn('Czyszczenie zdjęć nie powiodło się:',cleanupError);}}showError('addError', (e.code==='42501'||/permission denied|row-level security|violates row-level/i.test(e.message||''))?WROOMER_BLOCKED_MESSAGE:e.message);}finally{btn.textContent=editingId?'Zapisz zmiany':'Zatwierdź z GPS'; btn.disabled=false;wroomerPhotoMessage();}};
 function wroomerPhotoUrl(){if(!window.currentAd||!galleryImages.length)return '';const u=new URL(wroomerListingUrl(window.currentAd));u.searchParams.set('zdjecie',String(galleryIndex+1));return u.href;}
 async function wroomerCopyPhotoUrl(direct=false){const url=direct?galleryImages[galleryIndex]:wroomerPhotoUrl();if(!url)return;try{await navigator.clipboard.writeText(url);alert(direct?'Skopiowano bezpośredni adres zdjęcia!':'Skopiowano link do wybranego zdjęcia!');}catch(e){prompt('Skopiuj adres zdjęcia:',url);}}
 function wroomerListingUrl(ad){const u=new URL('/',location.origin);u.searchParams.set('ogloszenie',String(ad.id));return u.href;}
@@ -928,7 +931,7 @@ async function deleteAd(id){
  const {data,error}=await supabaseClient.from('ogloszenia').delete().eq('id',id).eq('user_id',currentUser.id).select('id');
  if(error){alert('Nie udało się usunąć ogłoszenia: '+error.message);return;}
  if(!data||data.length!==1){alert('Nie usunięto ogłoszenia. Sprawdź uprawnienia w bazie danych.');return;}
- closeGallery();await loadAds();alert('Ogłoszenie zostało usunięte.');
+ closeGallery();await wroomerReloadCatalog();alert('Ogłoszenie zostało usunięte.');
 }
 function quickFilter(brand){const p=getP(); const el=document.getElementById('fMarka'+p); if(el) el.value=brand; document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active', c.textContent===brand || (brand==='' && c.textContent==='Wszystkie'))); loadAds();}
 function wroomerNormalize(value){
@@ -985,6 +988,37 @@ document.querySelectorAll('#regionFilters button').forEach(button=>{
     wroomerScheduleFilter(true);
   });
 });
+const WROOMER_CATALOG_TTL=15000;
+let wroomerCatalog={};
+function wroomerInvalidateCatalog(){wroomerCatalog={};}
+function wroomerReadCatalog(){
+  const slot=wroomerCatalog;
+  if(slot.rows&&Date.now()<slot.until)return Promise.resolve(slot.rows);
+  if(slot.pending)return slot.pending;
+  // The filters work on the same public inventory; share one in-flight request.
+  slot.pending=(async()=>{
+    const collected=[];
+    for(let offset=0;offset<10000;offset+=500){
+      let result=await supabaseClient.from('ogloszenia').select('*').eq('is_banned',false).eq('status','active').order('bumped_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+499);
+      if(result.error){
+        console.warn('Zapytanie z sortowaniem nie powiodło się, ponawiam bez sortowania:',result.error);
+        result=await supabaseClient.from('ogloszenia').select('*').eq('is_banned',false).eq('status','active').order('id',{ascending:true}).range(offset,offset+499);
+      }
+      if(result.error)throw result.error;
+      const page=result.data||[];
+      collected.push(...page);
+      if(page.length<500)break;
+    }
+    slot.rows=collected;
+    slot.until=Date.now()+WROOMER_CATALOG_TTL;
+    return collected;
+  })().finally(()=>{slot.pending=null;});
+  return slot.pending;
+}
+async function wroomerReloadCatalog(){
+  wroomerInvalidateCatalog();
+  return loadAds();
+}
 let wroomerLatestRequest=0;
 async function loadAds(){
   const requestId=++wroomerLatestRequest;
@@ -999,23 +1033,10 @@ async function loadAds(){
   const radiusKm=parseFilterNumber(get('fRadius'));
   const useRadius=searchLat!=null&&searchLng!=null&&radiusKm!==null&&radiusKm>=0;
   const search=document.getElementById('wroomerQuickSearch')?.value||'';
-  grid.innerHTML="<div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div>";
+  if(!wroomerCatalog.rows)grid.innerHTML="<div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div><div class=\"card\" aria-hidden=\"true\"><div class=\"card-img-wrap\"></div><div class=\"card-body\"><div class=\"card-title\">Ładowanie ogłoszeń…</div></div></div>";
   try{
-    // Pobieraj pełne strony wyników: limit 1000 w Supabase nie może ukrywać nowszych ogłoszeń.
-    const collected=[];
-    for(let offset=0;offset<10000;offset+=500){
-      let result=await supabaseClient.from('ogloszenia').select('*').eq('is_banned',false).eq('status','active').order('bumped_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+499);
-      if(requestId!==wroomerLatestRequest)return;
-      if(result.error){
-        console.warn('Zapytanie z sortowaniem nie powiodło się, ponawiam bez sortowania:',result.error);
-        result=await supabaseClient.from('ogloszenia').select('*').eq('is_banned',false).eq('status','active').order('id',{ascending:true}).range(offset,offset+499);
-        if(requestId!==wroomerLatestRequest)return;
-      }
-      if(result.error)throw result.error;
-      const page=result.data||[];
-      collected.push(...page);
-      if(page.length<500)break;
-    }
+    const collected=await wroomerReadCatalog();
+    if(requestId!==wroomerLatestRequest)return;
     allAds=collected;
     const sharedId=new URLSearchParams(location.search).get('ogloszenie');
     if(sharedId&&window.wroomerOpenedSharedId!==sharedId){
@@ -1100,7 +1121,7 @@ async function loadAds(){
       }
       WroomerPhotos.set(image,photos,thumb===cover?undefined:thumb);
     });
-  }catch(e){if(requestId!==wroomerLatestRequest)return;grid.replaceChildren();const errorBox=document.createElement('div');errorBox.style.cssText='grid-column:1/-1;padding:20px;background:#3a1111';errorBox.textContent='Nie udało się wczytać ogłoszeń. ';const retry=document.createElement('button');retry.textContent='↻ Spróbuj ponownie';retry.className='btn btn-yellow';retry.style.marginLeft='12px';retry.onclick=()=>loadAds();errorBox.append(retry);grid.appendChild(errorBox);console.warn('Błąd wczytywania ogłoszeń:',e);}
+  }catch(e){if(requestId!==wroomerLatestRequest)return;grid.replaceChildren();const errorBox=document.createElement('div');errorBox.style.cssText='grid-column:1/-1;padding:20px;background:#3a1111';errorBox.textContent='Nie udało się wczytać ogłoszeń. ';const retry=document.createElement('button');retry.textContent='↻ Spróbuj ponownie';retry.className='btn btn-yellow';retry.style.marginLeft='12px';retry.onclick=()=>wroomerReloadCatalog();errorBox.append(retry);grid.appendChild(errorBox);console.warn('Błąd wczytywania ogłoszeń:',e);}
 }
 function wroomerRunSearch(){loadAds();document.getElementById('grid')?.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('wroomerQuickSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter')wroomerRunSearch();});
