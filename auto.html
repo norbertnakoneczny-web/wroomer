@@ -156,7 +156,8 @@ function updateListingSeo(car, slug) {
   document.title=titleText + (locationText ? ' – '+locationText : '') + ' | WROOMER.PL';
   const description=[titleText, locationText, Number.isFinite(Number(car.price??car.cena)) && Number(car.price??car.cena)>0 ? Number(car.price??car.cena).toLocaleString('pl-PL')+' zł' : '', 'Zdjęcia i szczegóły ogłoszenia na WROOMER.PL.'].filter(Boolean).join(' • ').slice(0,160);
   document.querySelector('meta[name="description"]').setAttribute('content',description);
-  const canonical=new URL('/auto/'+encodeURIComponent(slug), 'https://www.wroomer.pl');
+  const preferredSlug=typeof car.slug==='string'&&/^[a-zA-Z0-9_-]{1,150}$/.test(car.slug)?car.slug:slug;
+  const canonical=new URL('/auto/'+encodeURIComponent(preferredSlug), 'https://www.wroomer.pl');
   let canonicalLink=document.querySelector('link[rel="canonical"]');
   if(!canonicalLink){canonicalLink=document.createElement('link');canonicalLink.rel='canonical';document.head.appendChild(canonicalLink);}
   canonicalLink.href=canonical.href;
