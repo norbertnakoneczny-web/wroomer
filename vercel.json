@@ -25,6 +25,10 @@
       "destination": "/api/miasto?city=:city"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap-glowna"
+    },
+    {
       "source": "/sitemap-artykuly.xml",
       "destination": "/api/sitemap-artykuly"
     },
@@ -70,12 +74,20 @@
     },
     "api/miasto.js": {
       "includeFiles": "templates/miasta/**"
+    },
+    "api/sitemap-glowna.js": {
+      "includeFiles": "templates/sitemap.xml"
     }
   },
   "redirects": [
     {
       "source": "/templates/miasta/:city([a-z-]+)\\.html",
       "destination": "/miasta/:city.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/templates/sitemap.xml",
+      "destination": "/sitemap.xml",
       "statusCode": 301
     },
     {

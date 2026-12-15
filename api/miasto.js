@@ -12,7 +12,7 @@ const RADIUS_KM = 30;
 const CARD_LIMIT = 24;
 
 // Pages served by this handler: slug -> [name, lat, lng].
-const pages = {
+export const pages = {
   'bielsko-biala': ['Bielsko-Biała', 49.8225, 19.0444], 'bytom': ['Bytom', 50.348, 18.9157],
   'chorzow': ['Chorzów', 50.2975, 18.9546], 'cieszyn': ['Cieszyn', 49.7498, 18.6323],
   'czestochowa': ['Częstochowa', 50.8118, 19.1203], 'dabrowa-gornicza': ['Dąbrowa Górnicza', 50.3217, 19.1949],
@@ -94,7 +94,7 @@ export function renderSection(name, nearby) {
     '</section>';
 }
 
-async function readListings() {
+export async function readListings() {
   const listings = [];
   const params = new URLSearchParams({select: columns, status: 'eq.active', is_banned: 'eq.false',
     order: 'created_at.desc,id.asc', limit: '500'});
