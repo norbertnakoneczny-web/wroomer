@@ -1,4 +1,5 @@
 import '../photo-variants.js';
+import '../model-names.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -70,7 +71,7 @@ export function nearbyListings(listings, centre) {
 
 function card({car, km}) {
   const image = globalThis.WroomerPhotos.listingPhotos(car).find(url => url.startsWith('https:'));
-  const title = car.title || [car.brand || car.marka, car.model].filter(Boolean).join(' ') || 'Samochód';
+  const title = globalThis.WroomerNames.displayTitle(car.title || [car.brand || car.marka, car.model].filter(Boolean).join(' ') || 'Samochód');
   const price = Number(car.price ?? car.cena);
   const year = car.year || car.rocznik;
   const place = String(car.miasto || car.location || car.lokalizacja || '').split(',')[0].trim();
