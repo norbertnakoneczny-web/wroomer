@@ -36,6 +36,45 @@ function cityPage(car){
   const label=cityPages.get(key);
   return label?{label,href:'/miasta/'+key+'.html'}:null;
 }
+const brandPages={'bmw':'BMW','audi':'Audi','opel':'Opel','volvo':'Volvo','peugeot':'Peugeot','fiat':'Fiat','ford':'Ford','hyundai':'Hyundai','volkswagen':'Volkswagen','mercedes-benz':'Mercedes-Benz','mazda':'Mazda','skoda':'Škoda','toyota':'Toyota','renault':'Renault','seat':'SEAT','kia':'Kia','nissan':'Nissan','citroen':'Citroën','honda':'Honda','suzuki':'Suzuki','dacia':'Dacia'};
+function brandPage(car){
+  const key=String(car.brand||car.marka||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'-');
+  return Object.hasOwn(brandPages,key)?{label:brandPages[key],href:'/samochody/'+key}:null;
+}
+const RELATED_COLUMNS='id,slug,title,brand,marka,model,year,rocznik,price,cena,miasto,location,lokalizacja';
+// Same brand first, then same town; failures only drop the section.
+async function relatedListings(car){
+  const base=API+'/rest/v1/ogloszenia?select='+RELATED_COLUMNS+'&is_banned=eq.false&status=eq.active&id=neq.'+encodeURIComponent(car.id)+'&order=created_at.desc&limit=8';
+  const brand=String(car.brand||car.marka||'').replace(/[^\p{L}\p{N} -]/gu,'').trim();
+  const town=String(car.miasto||car.location||car.lokalizacja||'').split(/[,(]/,1)[0].replace(/[^\p{L} -]/gu,'').trim();
+  const get=url=>fetch(url,{headers:{apikey:KEY,Authorization:'Bearer '+KEY},signal:AbortSignal.timeout(3000)}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const [byBrand,byTown]=await Promise.all([
+    brand?get(base+'&or='+encodeURIComponent('(brand.ilike.'+brand+',marka.ilike.'+brand+')')):[],
+    town.length>=3?get(base+'&or='+encodeURIComponent('(miasto.ilike.'+town+'*,location.ilike.'+town+'*)')):[]
+  ]);
+  const seen=new Set(),out=[];
+  for(const row of [...(Array.isArray(byBrand)?byBrand:[]),...(Array.isArray(byTown)?byTown:[])]){
+    const s=String(row.slug||row.id||'');
+    if(!slugSafe(s)||seen.has(s))continue;
+    seen.add(s);out.push(row);
+    if(out.length>=8)break;
+  }
+  return out;
+}
+function relatedSection(rows,brand,city){
+  const links=[brand?'<a href="'+esc(brand.href)+'">Wszystkie '+esc(brand.label)+' na sprzedaż</a>':'',city?'<a href="'+esc(city.href)+'">Samochody używane: '+esc(city.label)+'</a>':''].filter(Boolean);
+  if(!rows.length&&!links.length)return '';
+  const item=row=>{
+    const t=String(row.title||[row.brand||row.marka,row.model,row.year||row.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
+    const p=Number(row.price??row.cena);
+    const place=String(row.miasto||row.location||row.lokalizacja||'').split(',')[0].trim();
+    return '<li style="padding:8px 0;border-bottom:1px solid #2a2a2a"><a href="/auto/'+encodeURIComponent(String(row.slug||row.id))+'" style="color:#ffb75e">'+esc(t)+'</a>'+
+      '<span style="color:#aaa;font-size:14px"> · '+esc([Number.isFinite(p)&&p>0?p.toLocaleString('pl-PL')+' zł':'',place].filter(Boolean).join(' · '))+'</span></li>';
+  };
+  return '<section aria-labelledby="podobne-auta" class="card" style="margin-top:16px"><h2 id="podobne-auta" style="font-size:20px">Podobne ogłoszenia</h2>'+
+    (rows.length?'<ul style="list-style:none;margin:0;padding:0">'+rows.map(item).join('')+'</ul>':'')+
+    (links.length?'<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:16px">'+links.join('')+'</p>':'')+'</section>';
+}
 export default async function handler(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).end();}
   const slug=String(Array.isArray(req.query.slug)?req.query.slug[0]:(req.query.slug||'')).trim();
@@ -50,6 +89,8 @@ export default async function handler(req,res){
     const title=String(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
     const url=BASE+'/auto/'+encodeURIComponent(slugSafe(car.slug)?car.slug:slug);
     const city=cityPage(car);
+    const brand=brandPage(car);
+    const related=await relatedListings(car);
     const titleCity=String(car.location||car.lokalizacja||car.miasto||'').split(',')[0].trim();
     const titlePrice=Number(car.price??car.cena);
     const pageTitle=[title,[Number.isFinite(titlePrice)&&titlePrice>0?titlePrice.toLocaleString('pl-PL')+' zł':'',/^[\p{L} .-]{2,40}$/u.test(titleCity)?titleCity:''].filter(Boolean).join(', ')].filter(Boolean).join(' – ');
@@ -85,10 +126,10 @@ export default async function handler(req,res){
       (safePhone?'<a class="btn" href="tel:'+esc(phoneHref)+'">📞 ZADZWOŃ: '+esc(safePhone)+'</a>':messengerUrl?'':'<div class="meta">Numer telefonu niedostępny</div>')+
       (messengerUrl?'<a class="btn" href="'+esc(messengerUrl)+'" target="_blank" rel="noopener noreferrer">Napisz na Messengerze</a>':'')+
       '<div style="margin-top:20px"><a href="/" style="color:#888">← Wróć do listy</a></div></div>';
-    const trail=[{name:'Ogłoszenia samochodowe',item:BASE+'/'},...(city?[{name:city.label,item:BASE+city.href}]:[]),{name:title,item:url}];
+    const trail=[{name:'Ogłoszenia samochodowe',item:BASE+'/'},...(city?[{name:city.label,item:BASE+city.href}]:[]),...(brand?[{name:brand.label,item:BASE+brand.href}]:[]),{name:title,item:url}];
     const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:trail.map((entry,i)=>({'@type':'ListItem',position:i+1,...entry}))};
     // Outside #content so the link stays available after the interactive gallery loads.
-    const cityNav=city?'<nav aria-label="Ogłoszenia w mieście" style="padding:0 0 12px"><a href="'+esc(city.href)+'" style="color:#ffb75e">Zobacz inne auta: '+esc(city.label)+'</a></nav>':'';
+    const cityNav='<nav aria-label="Okruszki" style="padding:0 0 12px;font-size:14px;color:#aaa">'+trail.slice(0,-1).map(entry=>'<a href="'+esc(entry.item.slice(BASE.length)||'/')+'" style="color:#ffb75e">'+esc(entry.name)+'</a>').join(' › ')+' › '+esc(title)+'</nav>';
     const jsonLd=JSON.stringify(schema).replace(/</g,'\\u003c');
     const breadcrumbLd=JSON.stringify(breadcrumb).replace(/</g,'\\u003c');
     const head='<link rel="canonical" href="'+esc(url)+'">'+
@@ -105,7 +146,7 @@ export default async function handler(req,res){
       .replace(/<meta property="og:title" content="[^"]*">/i,()=>'<meta property="og:title" content="'+esc(title)+'">')
       .replace(/<meta property="og:description" content="[^"]*">/i,()=>'<meta property="og:description" content="'+esc(description)+'">')
       .replace('</head>',()=>head+'</head>')
-      .replace(placeholder,()=>cityNav+'<div id="content" class="card">'+gallery+details+'</div>');
+      .replace(placeholder,()=>cityNav+'<div id="content" class="card">'+gallery+details+'</div>'+relatedSection(related,brand,city));
     res.status(200).send(html);
   }catch(e){res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Cache-Control','no-store');res.status(502).send('Błąd odczytu ogłoszenia');}
 }

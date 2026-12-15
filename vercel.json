@@ -21,6 +21,10 @@
       "destination": "/api/miasto-rydultowy"
     },
     {
+      "source": "/miasta/:city([a-z-]+)\\.html",
+      "destination": "/api/miasto?city=:city"
+    },
+    {
       "source": "/sitemap-artykuly.xml",
       "destination": "/api/sitemap-artykuly"
     },
@@ -63,9 +67,17 @@
     },
     "api/sitemap-artykuly.js": {
       "includeFiles": "blog/**"
+    },
+    "api/miasto.js": {
+      "includeFiles": "templates/miasta/**"
     }
   },
   "redirects": [
+    {
+      "source": "/templates/miasta/:city([a-z-]+)\\.html",
+      "destination": "/miasta/:city.html",
+      "statusCode": 301
+    },
     {
       "source": "/",
       "has": [
