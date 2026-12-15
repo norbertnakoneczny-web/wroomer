@@ -115,8 +115,11 @@ export function renderPage(template, name, nearby) {
     // Keep links followable, but keep the empty template out of the index until it has offers.
     return template.replace('</head>', () => '<meta name="robots" content="noindex, follow"></head>');
   }
-  const at = template.indexOf('<h2');
+  let at = template.indexOf('<h2');
   if (at < 0) throw new Error('City template mismatch');
+  // If that heading opens a <section>, insert before the section, not inside it.
+  const open = template.lastIndexOf('<section', at);
+  if (open > template.lastIndexOf('</section>', at)) at = open;
   return template.slice(0, at) + renderSection(name, nearby) + template.slice(at);
 }
 
