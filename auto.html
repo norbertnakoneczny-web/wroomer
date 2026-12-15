@@ -95,7 +95,7 @@ h1{margin:0;font-size:30px}.meta{color:#888;margin:8px 0}.price{font-size:36px;c
  },true);
 })();
 </script>
-<script src="/photo-variants.js?v=gallery-fallback"></script><style>.gallery-main picture,.thumbs picture{display:contents}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};try{if(localStorage.getItem('wroomer_exclude_own_visits')==='1')window.va('beforeSend',function(){return null})}catch(e){}</script><script defer src="/_vercel/insights/script.js"></script><script defer src="/wroomer-stats.js"></script></head>
+<script src="/photo-variants.js?v=gallery-fallback"></script><script src="/model-names.js?v=1"></script><style>.gallery-main picture,.thumbs picture{display:contents}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};try{if(localStorage.getItem('wroomer_exclude_own_visits')==='1')window.va('beforeSend',function(){return null})}catch(e){}</script><script defer src="/_vercel/insights/script.js"></script><script defer src="/wroomer-stats.js"></script></head>
 <body>
 <div class="header"><a href="/">← WROOMER.PL</a><span class="count" id="hcount"></span></div>
 <div class="container"><div id="content" class="card">Ładowanie...</div></div>
@@ -151,7 +151,7 @@ function cleanPublicDescription(value){
  return String(value??'').replace(/\n?\[\[WROOMER_EQ:[^\]\r\n]*\]\]/gi,'').replace(/\[WROOMER_EQ:[^\]\r\n]*\]/gi,'').replace(/\[(?=[^\]\r\n]*\bPrzebieg\s*:)(?=[^\]\r\n]*\bPaliwo\s*:)[^\]\r\n]*\]/gi,'').replace(/\n[ \t]*\n[ \t]*\n/g,'\n\n').trim();
 }
 function updateListingSeo(car, slug) {
-  const titleText=String(car.title || [car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ') || 'Ogłoszenie samochodu').trim().slice(0,110);
+  const titleText=WroomerNames.displayTitle(car.title || [car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ') || 'Ogłoszenie samochodu').slice(0,110);
   const locationText=String(car.location || car.lokalizacja || car.miasto || '').trim();
   document.title=titleText + (locationText ? ' – '+locationText : '') + ' | WROOMER.PL';
   const description=[titleText, locationText, Number.isFinite(Number(car.price??car.cena)) && Number(car.price??car.cena)>0 ? Number(car.price??car.cena).toLocaleString('pl-PL')+' zł' : '', 'Zdjęcia i szczegóły ogłoszenia na WROOMER.PL.'].filter(Boolean).join(' • ').slice(0,160);
@@ -165,8 +165,7 @@ function updateListingSeo(car, slug) {
   setMeta('meta[property="og:title"]','property',document.title);
   setMeta('meta[property="og:description"]','property',description);
   setMeta('meta[property="og:url"]','property',canonical.href);
-  if(imgs.length)setMeta('meta[property="og:image"]','property',imgs[0]);
-  else document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]').forEach(meta=>meta.remove());
+  setMeta('meta[property="og:image"]','property',imgs[0]||'https://www.wroomer.pl/og-wroomer.png');
   const old=document.getElementById('listing-structured-data'); if(old)old.remove();
   const json=document.createElement('script');
   json.type='application/ld+json';json.id='listing-structured-data';
@@ -208,7 +207,7 @@ async function load(){
       </div>
       ${imgs.length>1?`<div class="thumbs">${imgs.map((s,i)=>`<img data-photo="${escapeHtml(s)}" alt="Zdjęcie ${i+1}" class="${i===0?'active':''}" onclick="cur=${i}; render()" loading="lazy" decoding="async">`).join('')}</div>`:''}
       <div class="info">
-        <h1>${escapeHtml(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' '))}</h1>
+        <h1>${escapeHtml(WroomerNames.displayTitle(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')))}</h1>
         <div class="meta">${escapeHtml(car.brand||car.marka||'')} ${escapeHtml(car.model||'')} • ${escapeHtml(car.location||car.lokalizacja||car.miasto||'')} • ${escapeHtml(car.year||car.rocznik||'')}r</div>
         <div class="price">${Number.isFinite(Number(car.price??car.cena))&&Number(car.price??car.cena)>0?Number(car.price??car.cena).toLocaleString('pl-PL')+' PLN':'Cena do uzgodnienia'}</div>
 

@@ -1,4 +1,5 @@
 import '../photo-variants.js';
+import '../model-names.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 // Server-rendered vehicle detail page for crawlers and visitors.
@@ -65,7 +66,7 @@ function relatedSection(rows,brand,city){
   const links=[brand?'<a href="'+esc(brand.href)+'">Wszystkie '+esc(brand.label)+' na sprzedaż</a>':'',city?'<a href="'+esc(city.href)+'">Samochody używane: '+esc(city.label)+'</a>':''].filter(Boolean);
   if(!rows.length&&!links.length)return '';
   const item=row=>{
-    const t=String(row.title||[row.brand||row.marka,row.model,row.year||row.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
+    const t=globalThis.WroomerNames.displayTitle(row.title||[row.brand||row.marka,row.model,row.year||row.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
     const p=Number(row.price??row.cena);
     const place=String(row.miasto||row.location||row.lokalizacja||'').split(',')[0].trim();
     return '<li style="padding:8px 0;border-bottom:1px solid #2a2a2a"><a href="/auto/'+encodeURIComponent(String(row.slug||row.id))+'" style="color:#ffb75e">'+esc(t)+'</a>'+
@@ -86,7 +87,7 @@ export default async function handler(req,res){
     if(!response.ok)throw new Error('Backend response '+response.status);
     const rows=await response.json(), car=Array.isArray(rows)?rows[0]:null;
     if(!car){res.setHeader('X-Robots-Tag','noindex, nofollow');res.status(404).send('Nie znaleziono ogłoszenia');return;}
-    const title=String(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
+    const title=globalThis.WroomerNames.displayTitle(car.title||[car.brand||car.marka,car.model,car.year||car.rocznik].filter(Boolean).join(' ')||'Samochód').slice(0,110);
     const url=BASE+'/auto/'+encodeURIComponent(slugSafe(car.slug)?car.slug:slug);
     const city=cityPage(car);
     const brand=brandPage(car);
@@ -134,10 +135,10 @@ export default async function handler(req,res){
     const breadcrumbLd=JSON.stringify(breadcrumb).replace(/</g,'\\u003c');
     const head='<link rel="canonical" href="'+esc(url)+'">'+
       '<meta property="og:url" content="'+esc(url)+'">'+
-      (pictures.length?'<meta property="og:image" content="'+esc(pictures[0])+'">':'')+
+      '<meta property="og:image" content="'+esc(pictures[0]||BASE+'/og-wroomer.png')+'">'+
       '<meta name="twitter:title" content="'+esc(title)+'">'+
       '<meta name="twitter:description" content="'+esc(description)+'">'+
-      (pictures.length?'<meta name="twitter:image" content="'+esc(pictures[0])+'">':'')+
+      '<meta name="twitter:image" content="'+esc(pictures[0]||BASE+'/og-wroomer.png')+'">'+
       '<script type="application/ld+json" id="listing-structured-data">'+jsonLd+'</script>'+
       '<script type="application/ld+json" id="listing-breadcrumbs">'+breadcrumbLd+'</script>';
     const html=template
